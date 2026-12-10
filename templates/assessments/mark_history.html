@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block title %}Mark Change History{% endblock %}
+{% block page_title %}Internal Mark Audit History{% endblock %}
+{% block page_subtitle %}{{ mark.student.student_id }} ({{ mark.student.full_name }}) &middot; {{ mark.subject.subject_code }} &middot; {{ mark.assessment.assessment_name }}{% endblock %}
+
+{% block content %}
+<div class="card">
+    <div class="card-header">
+        <div>
+            <h2 class="card-title">Current Record: {{ mark.marks_obtained }} / {{ mark.assessment.maximum_marks }}</h2>
+            <div class="card-subtitle">Status: {{ mark.get_publication_status_display }} &middot; Last updated {{ mark.updated_at|date:"d M Y H:i" }}</div>
+        </div>
+        <a href="javascript:history.back()" class="btn btn-outline btn-sm">&larr; Back</a>
+    </div>
+    <div class="table-responsive">
+        {% if history %}
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>Timestamp</th>
+                        <th>Previous Marks</th>
+                        <th>Updated Marks</th>
+                        <th>Changed By</th>
+                        <th>Reason</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for h in history %}
+                        <tr>
+                            <td>{{ h.changed_at|date:"d M Y H:i:s" }}</td>
+                            <td>{% if h.previous_marks is not None %}{{ h.previous_marks }}{% else %}<span class="badge badge-neutral">Initial Entry</span>{% endif %}</td>
+                            <td><strong>{{ h.updated_marks }}</strong></td>
+                            <td>{{ h.changed_by.display_name|default:"System" }} ({{ h.changed_by.username|default:"-" }})</td>
+                            <td>{{ h.change_reason|default:"—" }}</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        {% else %}
+            <div class="empty-state"><h3>No Modification History Recorded</h3></div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

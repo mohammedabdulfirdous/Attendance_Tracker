@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block title %}Student Reports{% endblock %}
+{% block page_title %}Staff Student Reports{% endblock %}
+{% block page_subtitle %}Attendance and internal marks reports scoped to your assigned classes and subjects{% endblock %}
+
+{% block content %}
+<div class="tabs-bar">
+    {% if has_ci %}
+        <a href="?type=low_attendance" class="tab-pill {% if report_type == 'low_attendance' %}active{% endif %}">Low Attendance Alerts</a>
+        <a href="?type=class_attendance" class="tab-pill {% if report_type == 'class_attendance' %}active{% endif %}">Class Attendance Report</a>
+    {% endif %}
+    {% if has_sh %}
+        <a href="?type=subject_marks" class="tab-pill {% if report_type == 'subject_marks' %}active{% endif %}">Subject Internal Marks</a>
+    {% endif %}
+</div>
+
+<div class="card">
+    <div class="card-header">
+        <div>
+            <h2 class="card-title">{{ report_title }}</h2>
+            <div class="card-subtitle">{{ rows|length }} record(s) found</div>
+        </div>
+        <a href="?type={{ report_type }}&export=csv" class="btn btn-success btn-sm">Export CSV</a>
+    </div>
+    <div class="table-responsive">
+        {% if rows %}
+            <table class="data-table">
+                <thead>
+                    <tr>{% for h in headers %}<th>{{ h }}</th>{% endfor %}</tr>
+                </thead>
+                <tbody>
+                    {% for row in rows %}
+                        <tr>{% for cell in row %}<td>{{ cell }}</td>{% endfor %}</tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        {% else %}
+            <div class="empty-state">
+                <h3>No Records Found</h3>
+                <p>No matching students or records exist for this report yet.</p>
+            </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

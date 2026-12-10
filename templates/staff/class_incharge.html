@@ -1,0 +1,166 @@
+{% extends "base.html" %}
+{% block title %}Class Incharge Dashboard{% endblock %}
+{% block page_title %}Class Incharge Dashboard{% endblock %}
+{% block page_subtitle %}{{ academic_class.department.department_name }} &middot; Year {{ academic_class.year_of_study }} Sec {{ academic_class.section }} (Semester {{ academic_class.semester }}) &middot; AY {{ academic_class.academic_year }}{% endblock %}
+
+{% block content %}
+{% if assignments|length > 1 %}
+    <div class="tabs-bar">
+        {% for assign in assignments %}
+            <a href="?class_id={{ assign.academic_class.id }}" class="tab-pill {% if assign.academic_class.id == academic_class.id %}active{% endif %}">
+                {{ assign.academic_class.label }}
+            </a>
+        {% endfor %}
+    </div>
+{% endif %}
+
+<section class="kpi-grid">
+    <div class="kpi-card">
+        <div class="kpi-top"><span class="kpi-label">Total Students</span><span class="kpi-icon primary">S</span></div>
+        <div class="kpi-value">{{ table_data.total_students }}</div>
+        <div class="kpi-foot">{{ academic_class.department.department_code }} Year {{ academic_class.year_of_study }} Sec {{ academic_class.section }}</div>
+    </div>
+    <div class="kpi-card">
+        <div class="kpi-top"><span class="kpi-label">Class Attendance</span><span class="kpi-icon sage">%</span></div>
+        <div class="kpi-value">{% if table_data.class_percentage is not None %}{{ table_data.class_percentage }}%{% else %}&mdash;{% endif %}</div>
+        <div class="kpi-foot"><span class="badge {{ table_data.class_status.css_class }}">{{ table_data.class_status.label }}</span></div>
+    </div>
+    <div class="kpi-card">
+        <div class="kpi-top"><span class="kpi-label">Low Attendance Alerts</span><span class="kpi-icon rose">!</span></div>
+        <div class="kpi-value">{{ table_data.low_attendance_count }}</div>
+        <div class="kpi-foot">Below {{ settings_obj.minimum_attendance_percentage }}% threshold</div>
+    </div>
+    <div class="kpi-card">
+        <div class="kpi-top"><span class="kpi-label">Semester &amp; Academic Year</span><span class="kpi-icon primary">AY</span></div>
+        <div class="kpi-value" style="font-size: 20px;">Sem {{ academic_class.semester }}</div>
+        <div class="kpi-foot">{{ academic_class.academic_year }}</div>
+    </div>
+</section>
+
+<!-- Filters & Export -->
+<form method="get" class="filter-bar">
+    <input type="hidden" name="class_id" value="{{ academic_class.id }}">
+    <div class="form-group">
+        <label class="form-label" for="q">Search Student (Name or ID)</label>
+        <input type="text" id="q" name="q" value="{{ search_q }}" class="form-input" placeholder="e.g., 23CSE001 or Priya">
+    </div>
+    <div class="form-group">
+        <label class="form-label" for="subject_id">Filter by Subject</label>
+        <select name="subject_id" id="subject_id" class="form-select">
+            <option value="">All Class Subjects</option>
+            {% for subj in class_subjects %}
+                <option value="{{ subj.id }}" {% if subject_id == subj.id|stringformat:"s" %}selected{% endif %}>{{ subj.subject_code }} &mdash; {{ subj.subject_name }}</option>
+            {% endfor %}
+        </select>
+    </div>
+    <div class="form-group" style="flex: 0 0 auto; min-width: auto;">
+        <label class="form-check-row" style="margin: 0 0 8px;">
+            <input type="checkbox" name="low_only" value="1" class="form-checkbox" {% if low_only %}checked{% endif %}>
+            <span>Low Attendance Only</span>
+        </label>
+    </div>
+    <button type="submit" class="btn btn-primary">Filter</button>
+    <a href="?class_id={{ academic_class.id }}&q={{ search_q|urlencode }}&subject_id={{ subject_id }}&low_only={% if low_only %}1{% endif %}&export=csv" class="btn btn-success">Export CSV</a>
+    <a href="{% url 'attendance:manage' %}" class="btn btn-secondary">Record Attendance</a>
+</form>
+
+<!-- Student Attendance Table -->
+<section class="card">
+    <div class="card-header">
+        <div>
+            <h2 class="card-title">Student Attendance Overview</h2>
+            <div class="card-subtitle">Showing {{ table_data.rows|length }} student(s) in {{ academic_class.label }}</div>
+        </div>
+    </div>
+    <div class="table-responsive">
+        {% if table_data.rows %}
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>Student ID</th>
+                        <th>Student Name</th>
+                        <th>Classes Conducted</th>
+                        <th>Classes Attended</th>
+                        <th>Attendance Percentage</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for row in table_data.rows %}
+                        <tr>
+                            <td><strong>{{ row.student.student_id }}</strong></td>
+                            <td>
+                                <div style="display:flex; align-items:center; gap:10px;">
+                                    <span class="avatar-circle">{{ row.student.initials }}</span>
+                                    <div>
+                                        <div style="font-weight:600;">{{ row.student.full_name }}</div>
+                                        <div class="help-text">{{ row.student.registered_email }}</div>
+                                    </div>
+                                </div>
+                            </td>
+                            <td>{{ row.conducted }}</td>
+                            <td>{{ row.attended }}</td>
+                            <td>
+                                {% if row.percentage is not None %}
+                                    <strong>{{ row.percentage }}%</strong>
+                                {% else %}
+                                    <span class="help-text">No classes conducted</span>
+                                {% endif %}
+                            </td>
+                            <td><span class="badge {{ row.status.css_class }}">{{ row.status.label }}</span></td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        {% else %}
+            <div class="empty-state">
+                <h3>No Students Match Current Filters</h3>
+                <p>Adjust your search term or uncheck "Low Attendance Only" to view all students.</p>
+            </div>
+        {% endif %}
+    </div>
+</section>
+
+<!-- Daily Attendance Summary -->
+<section class="card">
+    <div class="card-header">
+        <div>
+            <h2 class="card-title">Daily Attendance Summary</h2>
+            <div class="card-subtitle">Recent conducted class sessions for {{ academic_class.label }}</div>
+        </div>
+    </div>
+    <div class="table-responsive">
+        {% if daily_summary %}
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>Date</th>
+                        <th>Session</th>
+                        <th>Subject</th>
+                        <th>Present / Total</th>
+                        <th>Session %</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for item in daily_summary %}
+                        <tr>
+                            <td>{{ item.session.session_date|date:"d M Y" }}</td>
+                            <td>Session {{ item.session.session_number }}</td>
+                            <td><strong>{{ item.session.subject.subject_code }}</strong> &mdash; {{ item.session.subject.subject_name }}</td>
+                            <td>{{ item.present_count }} / {{ item.total_marked }}</td>
+                            <td>{% if item.percentage is not None %}<strong>{{ item.percentage }}%</strong>{% else %}&mdash;{% endif %}</td>
+                            <td><a href="{% url 'attendance:edit_session' item.session.id %}" class="btn btn-outline btn-sm">View / Correct</a></td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        {% else %}
+            <div class="empty-state">
+                <h3>No Sessions Logged Yet</h3>
+                <p>Click "Record Attendance" above to log your first session for this class.</p>
+            </div>
+        {% endif %}
+    </div>
+</section>
+{% endblock %}

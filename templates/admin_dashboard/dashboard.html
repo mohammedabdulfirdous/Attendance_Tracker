@@ -1,0 +1,167 @@
+{% extends "base.html" %}
+{% block title %}Admin Dashboard{% endblock %}
+{% block page_title %}College Management Dashboard{% endblock %}
+{% block page_subtitle %}Live academic overview across students, staff, attendance, and internal assessments{% endblock %}
+
+{% block content %}
+<!-- Top KPI Summary Cards (4 + 4 clean layout) -->
+<section class="kpi-grid">
+    <div class="kpi-card">
+        <div class="kpi-top"><span class="kpi-label">Total Active Students</span><span class="kpi-icon primary">ST</span></div>
+        <div class="kpi-value">{{ total_students }}</div>
+        <div class="kpi-foot">Across {{ total_departments }} department(s)</div>
+    </div>
+    <div class="kpi-card">
+        <div class="kpi-top"><span class="kpi-label">Active Classes &amp; Subjects</span><span class="kpi-icon sage">CL</span></div>
+        <div class="kpi-value">{{ total_classes }} <span style="font-size:15px; font-weight:500; color:var(--text-muted);">/ {{ total_subjects }} subj</span></div>
+        <div class="kpi-foot">{{ total_staff }} active staff member(s)</div>
+    </div>
+    <div class="kpi-card">
+        <div class="kpi-top"><span class="kpi-label">Average Attendance</span><span class="kpi-icon primary">%</span></div>
+        <div class="kpi-value">{% if overall_att_pct is not None %}{{ overall_att_pct }}%{% else %}&mdash;{% endif %}</div>
+        <div class="kpi-foot">
+            <span class="badge {{ overall_att_status.css_class }}">{{ overall_att_status.label }}</span>
+            <span>{{ total_sessions }} session(s)</span>
+        </div>
+    </div>
+    <div class="kpi-card">
+        <div class="kpi-top"><span class="kpi-label">Critical Low Attendance</span><span class="kpi-icon rose">!</span></div>
+        <div class="kpi-value">{{ low_attendance_students }}</div>
+        <div class="kpi-foot">
+            <span class="badge badge-primary">{{ published_marks }}/{{ total_marks }} marks published</span>
+        </div>
+    </div>
+</section>
+
+<!-- Charts Row (Inspired by Reference Image) -->
+<section class="grid-2-1">
+    <div class="card">
+        <div class="card-header">
+            <div>
+                <h2 class="card-title">Department Students &amp; Attendance Statistics</h2>
+                <div class="card-subtitle">Active student counts (bars) paired with attendance percentage (line)</div>
+            </div>
+            <a href="{% url 'reports:admin_reports' %}" class="btn btn-outline btn-sm">Full Reports</a>
+        </div>
+        <div class="card-body">
+            <div class="chart-box">
+                <canvas id="adminDepartmentChart"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-header">
+            <div>
+                <h2 class="card-title">Overall Attendance</h2>
+                <div class="card-subtitle">{{ present_att_records }} present / {{ total_att_records }} records</div>
+            </div>
+        </div>
+        <div class="card-body">
+            <div class="doughnut-wrap">
+                <canvas id="adminOverallDoughnut"></canvas>
+                <div class="doughnut-center">
+                    <span class="doughnut-pct">{% if overall_att_pct is not None %}{{ overall_att_pct }}%{% else %}N/A{% endif %}</span>
+                    <span class="doughnut-caption">Overall</span>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Department Breakdown Table (Inspired by Reference Image) -->
+<section class="card">
+    <div class="card-header">
+        <div>
+            <h2 class="card-title">Department Breakdown</h2>
+            <div class="card-subtitle">Real-time student strength, faculty count, and attendance progress per department</div>
+        </div>
+        <a href="{% url 'academics:department_list' %}" class="btn btn-secondary btn-sm">Manage Departments</a>
+    </div>
+    <div class="table-responsive">
+        {% if dept_breakdown %}
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>Department</th>
+                        <th>Students</th>
+                        <th>Staff</th>
+                        <th>Subjects</th>
+                        <th>Attendance %</th>
+                        <th style="width: 24%;">Progress</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for row in dept_breakdown %}
+                        <tr>
+                            <td><strong>{{ row.department.department_code }}</strong> &mdash; {{ row.department.department_name }}</td>
+                            <td>{{ row.student_count }}</td>
+                            <td>{{ row.staff_count }}</td>
+                            <td>{{ row.subject_count }}</td>
+                            <td>
+                                {% if row.attendance_pct is not None %}
+                                    <span class="badge {{ row.status.css_class }}">{{ row.attendance_pct }}%</span>
+                                {% else %}
+                                    <span class="badge badge-neutral">No Classes</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <div class="progress-track">
+                                    <div class="progress-fill {% if row.status.code == 'SATISFACTORY' %}success{% elif row.status.code == 'ATTENTION' %}warning{% elif row.status.code == 'LOW' %}danger{% endif %}"
+                                         style="width: {% if row.attendance_pct is not None %}{{ row.attendance_pct }}%{% else %}0%{% endif %};"></div>
+                                </div>
+                            </td>
+                            <td><span class="badge {{ row.status.css_class }}">{{ row.status.label }}</span></td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        {% else %}
+            <div class="empty-state">
+                <h3>No Departments Created Yet</h3>
+                <p>Start by adding engineering departments (e.g., CSE, ECE, MECH).</p>
+            </div>
+        {% endif %}
+    </div>
+</section>
+
+<!-- Recent System Activity -->
+<section class="card">
+    <div class="card-header">
+        <div>
+            <h2 class="card-title">Recent Audit Activity</h2>
+            <div class="card-subtitle">Latest staff &amp; administrator changes</div>
+        </div>
+        <a href="{% url 'academics:audit_logs' %}" class="btn btn-outline btn-sm">View All Logs</a>
+    </div>
+    <div class="table-responsive">
+        {% if recent_audits %}
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>Timestamp</th>
+                        <th>User</th>
+                        <th>Action</th>
+                        <th>Description</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for log in recent_audits %}
+                        <tr>
+                            <td class="help-text">{{ log.timestamp|date:"d M Y H:i" }}</td>
+                            <td><strong>{{ log.user.username|default:"system" }}</strong></td>
+                            <td><span class="badge badge-primary">{{ log.action }}</span></td>
+                            <td>{{ log.description }}</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        {% else %}
+            <div class="empty-state"><h3>No Activity Recorded Yet</h3></div>
+        {% endif %}
+    </div>
+</section>
+
+<script id="adminChartData" type="application/json">{{ chart_data_json|safe }}</script>
+{% endblock %}

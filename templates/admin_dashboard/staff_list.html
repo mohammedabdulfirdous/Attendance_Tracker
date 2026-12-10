@@ -1,0 +1,97 @@
+{% extends "base.html" %}
+{% block title %}Staff Management{% endblock %}
+{% block page_title %}Staff Management{% endblock %}
+{% block page_subtitle %}Manage faculty accounts, department assignments, permissions, and responsibilities{% endblock %}
+
+{% block content %}
+<div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; margin-bottom:18px;">
+    <a href="{% url 'academics:staff_create' %}" class="btn btn-primary">+ Add Staff Member</a>
+    <div style="display:flex; gap:10px;">
+        <a href="{% url 'academics:assign_class_incharge' %}" class="btn btn-secondary btn-sm">Assign Class Incharge</a>
+        <a href="{% url 'academics:assign_subject_handler' %}" class="btn btn-secondary btn-sm">Assign Subject Handler</a>
+    </div>
+</div>
+
+<form method="get" class="filter-bar">
+    <div class="form-group">
+        <label class="form-label">Search Staff</label>
+        <input type="text" name="q" value="{{ q }}" class="form-input" placeholder="Staff ID, Name, Designation, Email">
+    </div>
+    <div class="form-group">
+        <label class="form-label">Department</label>
+        <select name="department" class="form-select">
+            <option value="">All Departments</option>
+            {% for d in departments %}
+                <option value="{{ d.id }}" {% if dept_id == d.id|stringformat:"s" %}selected{% endif %}>{{ d.department_code }}</option>
+            {% endfor %}
+        </select>
+    </div>
+    <button type="submit" class="btn btn-primary">Filter</button>
+    <a href="{% url 'academics:staff_list' %}" class="btn btn-outline">Reset</a>
+</form>
+
+<div class="card">
+    <div class="card-header">
+        <h2 class="card-title">Faculty Directory ({{ staff_members|length }})</h2>
+    </div>
+    <div class="table-responsive">
+        {% if staff_members %}
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>Staff ID</th>
+                        <th>Full Name &amp; Designation</th>
+                        <th>Department</th>
+                        <th>Assigned Responsibilities</th>
+                        <th>Status</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for st in staff_members %}
+                        <tr>
+                            <td><strong>{{ st.staff_id }}</strong></td>
+                            <td>
+                                <strong>{{ st.full_name }}</strong>
+                                <div class="help-text">{{ st.designation }} &middot; @{{ st.user.username }}</div>
+                                <div class="help-text">{{ st.registered_email }}</div>
+                            </td>
+                            <td>{{ st.department.department_code }}</td>
+                            <td>
+                                {% for ci in st.class_incharge_assignments.all %}
+                                    {% if ci.is_active %}
+                                        <span class="badge badge-primary" style="margin:2px;">CI: {{ ci.academic_class.label }}</span>
+                                    {% endif %}
+                                {% endfor %}
+                                {% for sh in st.subject_handler_assignments.all %}
+                                    {% if sh.is_active %}
+                                        <span class="badge badge-success" style="margin:2px;">SH: {{ sh.subject.subject_code }} ({{ sh.academic_class.section }})</span>
+                                    {% endif %}
+                                {% endfor %}
+                                {% if st.can_edit_published_marks %}
+                                    <span class="badge badge-warning" style="margin:2px;">Can Edit Published Marks</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if st.user.is_active %}<span class="badge badge-success">Active</span>{% else %}<span class="badge badge-danger">Inactive</span>{% endif %}
+                            </td>
+                            <td style="display:flex; gap:6px; flex-wrap:wrap;">
+                                <a href="{% url 'academics:staff_edit' st.id %}" class="btn btn-outline btn-sm">Edit</a>
+                                <form method="post" action="{% url 'academics:staff_toggle_active' st.id %}">
+                                    {% csrf_token %}
+                                    <button type="submit" class="btn btn-sm {% if st.user.is_active %}btn-danger{% else %}btn-success{% endif %}"
+                                            data-confirm="{% if st.user.is_active %}Deactivate{% else %}Activate{% endif %} account for {{ st.full_name }}?">
+                                        {% if st.user.is_active %}Deactivate{% else %}Activate{% endif %}
+                                    </button>
+                                </form>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        {% else %}
+            <div class="empty-state"><h3>No Staff Members Found</h3></div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

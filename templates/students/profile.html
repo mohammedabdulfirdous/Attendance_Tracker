@@ -1,0 +1,103 @@
+{% extends "base.html" %}
+{% block title %}My Profile{% endblock %}
+{% block page_title %}My Student Profile{% endblock %}
+{% block page_subtitle %}Personal academic details and registered subjects (read-only){% endblock %}
+
+{% block content %}
+<div class="grid-1-2">
+    <div class="card">
+        <div class="card-body" style="text-align: center; padding: 30px 22px;">
+            <div class="avatar-circle sage" style="width: 72px; height: 72px; font-size: 24px; margin: 0 auto 14px;">
+                {{ student.initials }}
+            </div>
+            <h2 class="editorial-title" style="font-size: 22px;">{{ student.full_name }}</h2>
+            <p class="help-text" style="margin: 4px 0 14px;">{{ student.student_id }}</p>
+            <span class="badge badge-primary">{{ student.department.department_code }} &middot; Year {{ student.year_of_study }} Sec {{ student.section }}</span>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-header">
+            <h2 class="card-title">Personal &amp; Academic Information</h2>
+        </div>
+        <div class="card-body">
+            <div class="form-grid-2">
+                <div>
+                    <div class="help-text">Student ID</div>
+                    <div style="font-weight: 600; margin-bottom: 14px;">{{ student.student_id }}</div>
+                </div>
+                <div>
+                    <div class="help-text">Full Name</div>
+                    <div style="font-weight: 600; margin-bottom: 14px;">{{ student.full_name }}</div>
+                </div>
+                <div>
+                    <div class="help-text">Department</div>
+                    <div style="font-weight: 600; margin-bottom: 14px;">{{ student.department.department_name }} ({{ student.department.department_code }})</div>
+                </div>
+                <div>
+                    <div class="help-text">Year of Study</div>
+                    <div style="font-weight: 600; margin-bottom: 14px;">{{ student.get_year_of_study_display }}</div>
+                </div>
+                <div>
+                    <div class="help-text">Section</div>
+                    <div style="font-weight: 600; margin-bottom: 14px;">Section {{ student.section }}</div>
+                </div>
+                <div>
+                    <div class="help-text">Semester</div>
+                    <div style="font-weight: 600; margin-bottom: 14px;">Semester {{ student.semester }}</div>
+                </div>
+                <div>
+                    <div class="help-text">Academic Year</div>
+                    <div style="font-weight: 600; margin-bottom: 14px;">{{ student.academic_year }}</div>
+                </div>
+                <div>
+                    <div class="help-text">Registered Email</div>
+                    <div style="font-weight: 600; margin-bottom: 14px;">{{ student.registered_email }}</div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header">
+        <div>
+            <h2 class="card-title">Registered Subjects</h2>
+            <div class="card-subtitle">Active subject enrollments for {{ student.academic_year }}</div>
+        </div>
+    </div>
+    <div class="table-responsive">
+        {% if enrollments %}
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>Subject Code</th>
+                        <th>Subject Name</th>
+                        <th>Department</th>
+                        <th>Semester</th>
+                        <th>Max Internal Marks</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for enr in enrollments %}
+                        <tr>
+                            <td><strong>{{ enr.subject.subject_code }}</strong></td>
+                            <td>{{ enr.subject.subject_name }}</td>
+                            <td>{{ enr.subject.department.department_code }}</td>
+                            <td>Semester {{ enr.subject.semester }}</td>
+                            <td>{{ enr.subject.maximum_internal_marks }}</td>
+                            <td><span class="badge badge-success">{{ enr.get_enrollment_status_display }}</span></td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        {% else %}
+            <div class="empty-state">
+                <h3>No Subjects Enrolled</h3>
+                <p>Please contact your class incharge or administrator if your subjects are missing.</p>
+            </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,121 @@
+{% extends "base.html" %}
+{% block title %}Configure Assessments: {{ subject.subject_code }}{% endblock %}
+{% block page_title %}Assessments for {{ subject.subject_code }} &mdash; {{ subject.subject_name }}{% endblock %}
+{% block page_subtitle %}Max Final Internal: {{ subject.maximum_internal_marks }} &middot; Method: {{ subject.get_calculation_method_display }}{% endblock %}
+
+{% block content %}
+<div style="margin-bottom: 16px;">
+    <a href="{% url 'academics:subject_list' %}" class="btn btn-outline btn-sm">&larr; Back to Subjects</a>
+    <a href="{% url 'academics:subject_edit' subject.id %}" class="btn btn-secondary btn-sm">Edit Subject Rules</a>
+</div>
+
+{% if validation.warnings %}
+    <div class="alert alert-warning" style="margin-bottom: 18px;">
+        <div>
+            <strong>Mathematical Consistency Check:</strong>
+            {% for w in validation.warnings %}<div>&bull; {{ w }}</div>{% endfor %}
+        </div>
+    </div>
+{% else %}
+    <div class="alert alert-success" style="margin-bottom: 18px;">
+        Assessment configuration is mathematically consistent (Total contributing weightage: {{ validation.total_weightage }}%, Total max marks: {{ validation.total_max_marks }}).
+    </div>
+{% endif %}
+
+<div class="grid-1-2">
+    <div class="card">
+        <div class="card-header">
+            <h2 class="card-title">{% if edit_assessment %}Edit Assessment{% else %}Add Assessment Component{% endif %}</h2>
+        </div>
+        <div class="card-body">
+            {% if form.non_field_errors %}
+                <div class="alert alert-danger" style="margin-bottom: 14px;">{{ form.non_field_errors }}</div>
+            {% endif %}
+            <form method="post">
+                {% csrf_token %}
+                {% if edit_assessment %}<input type="hidden" name="assessment_id" value="{{ edit_assessment.id }}">{% endif %}
+                <div class="form-group">
+                    <label class="form-label">Assessment Name</label>
+                    {{ form.assessment_name }}
+                    {% for e in form.assessment_name.errors %}<span class="field-error">{{ e }}</span>{% endfor %}
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Assessment Type</label>
+                    {{ form.assessment_type }}
+                </div>
+                <div class="form-grid-2">
+                    <div class="form-group">
+                        <label class="form-label">Maximum Marks</label>
+                        {{ form.maximum_marks }}
+                        {% for e in form.maximum_marks.errors %}<span class="field-error">{{ e }}</span>{% endfor %}
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Weightage (%)</label>
+                        {{ form.weightage_percentage }}
+                        {% for e in form.weightage_percentage.errors %}<span class="field-error">{{ e }}</span>{% endfor %}
+                    </div>
+                </div>
+                <div class="form-grid-2">
+                    <div class="form-group">
+                        <label class="form-label">Publication Status</label>
+                        {{ form.publication_status }}
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Display Order</label>
+                        {{ form.display_order }}
+                    </div>
+                </div>
+                <label class="form-check-row">{{ form.contributes_to_final }}<span>Contributes to Final Internal Marks</span></label>
+                <div style="display:flex; gap:10px;">
+                    <button type="submit" class="btn btn-primary">{% if edit_assessment %}Update Assessment{% else %}Add Assessment{% endif %}</button>
+                    {% if edit_assessment %}<a href="{% url 'academics:subject_assessments' subject.id %}" class="btn btn-outline">Cancel</a>{% endif %}
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-header">
+            <h2 class="card-title">Configured Assessments ({{ assessments|length }})</h2>
+        </div>
+        <div class="table-responsive">
+            {% if assessments %}
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Order</th>
+                            <th>Assessment</th>
+                            <th>Max Marks</th>
+                            <th>Weightage</th>
+                            <th>Contributes</th>
+                            <th>Status</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for a in assessments %}
+                            <tr>
+                                <td>{{ a.display_order }}</td>
+                                <td><strong>{{ a.assessment_name }}</strong><div class="help-text">{{ a.get_assessment_type_display }}</div></td>
+                                <td>{{ a.maximum_marks }}</td>
+                                <td>{{ a.weightage_percentage }}%</td>
+                                <td>{% if a.contributes_to_final %}<span class="badge badge-success">Yes</span>{% else %}<span class="badge badge-neutral">No</span>{% endif %}</td>
+                                <td>{% if a.publication_status == 'PUBLISHED' %}<span class="badge badge-success">Published</span>{% else %}<span class="badge badge-warning">Draft</span>{% endif %}</td>
+                                <td style="display:flex; gap:6px;">
+                                    <a href="?edit={{ a.id }}" class="btn btn-outline btn-sm">Edit</a>
+                                    <form method="post" action="{% url 'academics:assessment_delete' a.id %}">
+                                        {% csrf_token %}
+                                        <button type="submit" class="btn btn-danger btn-sm" data-confirm="Remove assessment {{ a.assessment_name }}?">Remove</button>
+                                    </form>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            {% else %}
+                <div class="empty-state"><h3>No Assessments Added Yet</h3><p>Add Internal Tests, Assignments, Labs, or Quizzes on the left.</p></div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

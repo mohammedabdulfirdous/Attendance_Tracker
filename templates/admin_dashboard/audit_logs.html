@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+{% block title %}Audit Logs{% endblock %}
+{% block page_title %}Audit Logs &amp; Mark Modification History{% endblock %}
+{% block page_subtitle %}Complete traceability of attendance updates, mark changes, publications, and assignments{% endblock %}
+
+{% block content %}
+<form method="get" class="filter-bar">
+    <div class="form-group">
+        <label class="form-label">Action</label>
+        <select name="action" class="form-select">
+            <option value="">All Actions</option>
+            {% for act in actions %}
+                <option value="{{ act }}" {% if action_filter == act %}selected{% endif %}>{{ act }}</option>
+            {% endfor %}
+        </select>
+    </div>
+    <div class="form-group">
+        <label class="form-label">Affected Model</label>
+        <select name="model" class="form-select">
+            <option value="">All Models</option>
+            {% for m in models %}
+                <option value="{{ m }}" {% if model_filter == m %}selected{% endif %}>{{ m }}</option>
+            {% endfor %}
+        </select>
+    </div>
+    <button type="submit" class="btn btn-primary">Filter</button>
+    <a href="{% url 'academics:audit_logs' %}" class="btn btn-outline">Reset</a>
+</form>
+
+<div class="card">
+    <div class="card-header">
+        <h2 class="card-title">System Audit Trail ({{ logs|length }})</h2>
+    </div>
+    <div class="table-responsive">
+        <table class="data-table">
+            <thead>
+                <tr><th>Timestamp</th><th>User</th><th>Action</th><th>Model / ID</th><th>Description</th></tr>
+            </thead>
+            <tbody>
+                {% for log in logs %}
+                    <tr>
+                        <td class="help-text">{{ log.timestamp|date:"d M Y H:i:s" }}</td>
+                        <td><strong>{{ log.user.username|default:"system" }}</strong></td>
+                        <td><span class="badge badge-primary">{{ log.action }}</span></td>
+                        <td>{{ log.affected_model }}{% if log.affected_record_id %} #{{ log.affected_record_id }}{% endif %}</td>
+                        <td>{{ log.description }}</td>
+                    </tr>
+                {% empty %}
+                    <tr><td colspan="5" class="empty-state">No audit logs found.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header">
+        <h2 class="card-title">Internal Mark Change History ({{ mark_history|length }})</h2>
+    </div>
+    <div class="table-responsive">
+        <table class="data-table">
+            <thead>
+                <tr><th>Changed At</th><th>Student</th><th>Subject / Assessment</th><th>Old &rarr; New</th><th>Changed By</th><th>Reason</th></tr>
+            </thead>
+            <tbody>
+                {% for h in mark_history %}
+                    <tr>
+                        <td class="help-text">{{ h.changed_at|date:"d M Y H:i" }}</td>
+                        <td><strong>{{ h.internal_mark.student.student_id }}</strong> &mdash; {{ h.internal_mark.student.full_name }}</td>
+                        <td>{{ h.internal_mark.subject.subject_code }} &middot; {{ h.internal_mark.assessment.assessment_name }}</td>
+                        <td>{% if h.previous_marks is not None %}{{ h.previous_marks }}{% else %}&mdash;{% endif %} &rarr; <strong>{{ h.updated_marks }}</strong></td>
+                        <td>{{ h.changed_by.username|default:"system" }}</td>
+                        <td>{{ h.change_reason|default:"—" }}</td>
+                    </tr>
+                {% empty %}
+                    <tr><td colspan="6" class="empty-state">No mark changes logged yet.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

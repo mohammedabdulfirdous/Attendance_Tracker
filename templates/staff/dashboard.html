@@ -1,0 +1,136 @@
+{% extends "base.html" %}
+{% block title %}Staff Dashboard{% endblock %}
+{% block page_title %}Staff Workspace{% endblock %}
+{% block page_subtitle %}{{ staff_profile.staff_id }} &middot; {{ staff_profile.designation }} &middot; {{ staff_profile.department.department_name }}{% endblock %}
+
+{% block content %}
+<section class="kpi-grid">
+    <div class="kpi-card">
+        <div class="kpi-top"><span class="kpi-label">Class Incharge Role</span><span class="kpi-icon primary">CI</span></div>
+        <div class="kpi-value">{{ ci_summaries|length }}</div>
+        <div class="kpi-foot">{% if is_class_incharge %}Active assigned class(es){% else %}Not assigned{% endif %}</div>
+    </div>
+    <div class="kpi-card">
+        <div class="kpi-top"><span class="kpi-label">Subject Handler Role</span><span class="kpi-icon sage">SH</span></div>
+        <div class="kpi-value">{{ sh_summaries|length }}</div>
+        <div class="kpi-foot">{% if is_subject_handler %}Active assigned subject(s){% else %}Not assigned{% endif %}</div>
+    </div>
+    <div class="kpi-card">
+        <div class="kpi-top"><span class="kpi-label">Department</span><span class="kpi-icon primary">D</span></div>
+        <div class="kpi-value" style="font-size: 22px;">{{ staff_profile.department.department_code }}</div>
+        <div class="kpi-foot">{{ staff_profile.department.department_name }}</div>
+    </div>
+    <div class="kpi-card">
+        <div class="kpi-top"><span class="kpi-label">Published Marks Edit</span><span class="kpi-icon amber">P</span></div>
+        <div class="kpi-value" style="font-size: 18px; padding-top: 6px;">
+            {% if staff_profile.can_edit_published_marks %}Authorized{% else %}Standard{% endif %}
+        </div>
+        <div class="kpi-foot">{% if staff_profile.can_edit_published_marks %}Can correct published marks with reason{% else %}Draft entry &amp; publishing{% endif %}</div>
+    </div>
+</section>
+
+{% if not is_class_incharge and not is_subject_handler %}
+    <div class="card">
+        <div class="empty-state">
+            <h3>No Active Responsibilities Assigned Yet</h3>
+            <p>Please ask the College Administrator to assign you as a Class Incharge or Subject Handler.</p>
+        </div>
+    </div>
+{% endif %}
+
+{% if is_class_incharge %}
+    <section class="card">
+        <div class="card-header">
+            <div>
+                <h2 class="card-title">Class Incharge Responsibilities</h2>
+                <div class="card-subtitle">Monitor attendance, identify low-attendance students, and export class reports</div>
+            </div>
+            <a href="{% url 'staff:class_incharge' %}" class="btn btn-primary btn-sm">Open Class Incharge Panel</a>
+        </div>
+        <div class="table-responsive">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>Class</th>
+                        <th>Academic Year</th>
+                        <th>Students</th>
+                        <th>Class Attendance</th>
+                        <th>Low Attendance</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for item in ci_summaries %}
+                        <tr>
+                            <td><strong>{{ item.assignment.academic_class.label }}</strong></td>
+                            <td>{{ item.assignment.academic_year }}</td>
+                            <td>{{ item.summary.total_students }}</td>
+                            <td>
+                                {% if item.summary.class_percentage is not None %}
+                                    <span class="badge {{ item.summary.class_status.css_class }}">{{ item.summary.class_percentage }}%</span>
+                                {% else %}
+                                    <span class="badge badge-neutral">No Classes</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if item.summary.low_attendance_count > 0 %}
+                                    <span class="badge badge-danger">{{ item.summary.low_attendance_count }} student(s)</span>
+                                {% else %}
+                                    <span class="badge badge-success">0</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <a href="{% url 'staff:class_incharge' %}?class_id={{ item.assignment.academic_class.id }}" class="btn btn-outline btn-sm">View Class</a>
+                                <a href="{% url 'attendance:manage' %}" class="btn btn-secondary btn-sm">Log Attendance</a>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+{% endif %}
+
+{% if is_subject_handler %}
+    <section class="card">
+        <div class="card-header">
+            <div>
+                <h2 class="card-title">Subject Handler Responsibilities</h2>
+                <div class="card-subtitle">Enter internal assessment marks, preview calculations, and publish results</div>
+            </div>
+            <a href="{% url 'staff:subject_handler' %}" class="btn btn-primary btn-sm">Open Subject Handler Panel</a>
+        </div>
+        <div class="table-responsive">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>Subject</th>
+                        <th>Assigned Class</th>
+                        <th>Enrolled Students</th>
+                        <th>Assessments</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for item in sh_summaries %}
+                        <tr>
+                            <td>
+                                <strong>{{ item.assignment.subject.subject_code }}</strong>
+                                <div class="help-text">{{ item.assignment.subject.subject_name }}</div>
+                            </td>
+                            <td>{{ item.assignment.academic_class.label }}</td>
+                            <td>{{ item.student_count }}</td>
+                            <td>{{ item.assessment_count }} configured</td>
+                            <td style="display:flex; gap:8px; flex-wrap:wrap;">
+                                <a href="{% url 'assessments:marks_entry' %}?subject_id={{ item.assignment.subject.id }}&class_id={{ item.assignment.academic_class.id }}" class="btn btn-primary btn-sm">Enter Marks</a>
+                                <a href="{% url 'assessments:preview_publish' item.assignment.subject.id item.assignment.academic_class.id %}" class="btn btn-success btn-sm">Preview &amp; Publish</a>
+                                <a href="{% url 'attendance:manage' %}?class_id={{ item.assignment.academic_class.id }}&subject_id={{ item.assignment.subject.id }}" class="btn btn-outline btn-sm">Attendance</a>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+{% endif %}
+{% endblock %}

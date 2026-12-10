@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% block title %}College Settings{% endblock %}
+{% block page_title %}College Settings &amp; Threshold Configuration{% endblock %}
+{% block page_subtitle %}Configure attendance warning thresholds, academic year, calculation methods, and rounding defaults{% endblock %}
+
+{% block content %}
+<div class="card">
+    <div class="card-header">
+        <div>
+            <h2 class="card-title">Global Academic Configuration</h2>
+            <div class="card-subtitle">Last updated: {{ settings_obj.updated_at|date:"d M Y H:i" }}{% if settings_obj.updated_by %} by {{ settings_obj.updated_by.username }}{% endif %}</div>
+        </div>
+    </div>
+    <div class="card-body">
+        {% if form.non_field_errors %}
+            <div class="alert alert-danger" style="margin-bottom: 16px;">{{ form.non_field_errors }}</div>
+        {% endif %}
+        <form method="post">
+            {% csrf_token %}
+            <div class="form-grid-2">
+                <div class="form-group">
+                    <label class="form-label">College Name</label>
+                    {{ form.college_name }}
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Current Academic Year</label>
+                    {{ form.academic_year }}
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Minimum Attendance Threshold (%)</label>
+                    {{ form.minimum_attendance_percentage }}
+                    <span class="help-text">Students below this threshold trigger Low Attendance warnings (soft red).</span>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Satisfactory / Attention Threshold (%)</label>
+                    {{ form.warning_attendance_percentage }}
+                    <span class="help-text">Attendance &ge; this value is Satisfactory (green); between min and this is Needs Attention (light orange).</span>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Overall Attendance Calculation Method</label>
+                    {{ form.overall_attendance_method }}
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Default Final Internal Maximum Marks</label>
+                    {{ form.default_final_internal_maximum }}
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Default Rounding Rule</label>
+                    {{ form.default_rounding_rule }}
+                </div>
+                <div class="form-group" style="justify-content:center;">
+                    <label class="form-check-row">{{ form.allow_multiple_class_incharges }}<span>Allow Multiple Active Class Incharges per Class</span></label>
+                </div>
+            </div>
+            <div style="display:flex; justify-content:flex-end; margin-top:16px;">
+                <button type="submit" class="btn btn-primary">Save College Settings</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

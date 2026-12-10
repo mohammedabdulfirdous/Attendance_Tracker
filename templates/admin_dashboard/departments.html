@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+{% block title %}Department Management{% endblock %}
+{% block page_title %}Department Management{% endblock %}
+{% block page_subtitle %}Create and organize engineering college departments{% endblock %}
+
+{% block content %}
+<div class="grid-1-2">
+    <div class="card">
+        <div class="card-header">
+            <h2 class="card-title">{% if edit_instance %}Edit Department{% else %}Add Department{% endif %}</h2>
+        </div>
+        <div class="card-body">
+            <form method="post">
+                {% csrf_token %}
+                {% if edit_instance %}<input type="hidden" name="department_id" value="{{ edit_instance.id }}">{% endif %}
+                <div class="form-group">
+                    <label class="form-label" for="{{ form.department_code.id_for_label }}">Department Code</label>
+                    {{ form.department_code }}
+                    {% for e in form.department_code.errors %}<span class="field-error">{{ e }}</span>{% endfor %}
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="{{ form.department_name.id_for_label }}">Department Name</label>
+                    {{ form.department_name }}
+                    {% for e in form.department_name.errors %}<span class="field-error">{{ e }}</span>{% endfor %}
+                </div>
+                <div style="display:flex; gap:10px;">
+                    <button type="submit" class="btn btn-primary">{% if edit_instance %}Update Department{% else %}Add Department{% endif %}</button>
+                    {% if edit_instance %}<a href="{% url 'academics:department_list' %}" class="btn btn-outline">Cancel</a>{% endif %}
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-header">
+            <h2 class="card-title">Existing Departments ({{ departments|length }})</h2>
+        </div>
+        <div class="table-responsive">
+            {% if departments %}
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Code</th>
+                            <th>Department Name</th>
+                            <th>Students</th>
+                            <th>Staff</th>
+                            <th>Subjects</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for dept in departments %}
+                            <tr>
+                                <td><strong>{{ dept.department_code }}</strong></td>
+                                <td>{{ dept.department_name }}</td>
+                                <td>{{ dept.student_count }}</td>
+                                <td>{{ dept.staff_count }}</td>
+                                <td>{{ dept.subject_count }}</td>
+                                <td style="display:flex; gap:6px;">
+                                    <a href="?edit={{ dept.id }}" class="btn btn-outline btn-sm">Edit</a>
+                                    <form method="post" action="{% url 'academics:department_delete' dept.id %}">
+                                        {% csrf_token %}
+                                        <button type="submit" class="btn btn-danger btn-sm" data-confirm="Delete department {{ dept.department_code }}?">Delete</button>
+                                    </form>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            {% else %}
+                <div class="empty-state"><h3>No Departments Added Yet</h3></div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

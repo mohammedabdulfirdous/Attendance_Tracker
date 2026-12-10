@@ -1,0 +1,177 @@
+{% extends "base.html" %}
+{% block title %}Internal Marks Entry{% endblock %}
+{% block page_title %}Internal Marks Entry{% endblock %}
+{% block page_subtitle %}Enter and update marks for authorized subjects with automatic validation and audit history{% endblock %}
+
+{% block content %}
+<form method="get" class="filter-bar">
+    <div class="form-group" style="flex: 2 1 320px;">
+        <label class="form-label" for="pair_key">Select Subject &amp; Class</label>
+        <select name="pair_key" id="pair_key" class="form-select" onchange="this.form.submit()">
+            {% for opt in pair_choices %}
+                <option value="{{ opt.key }}" {% if opt.key == selected_key %}selected{% endif %}>{{ opt.label }}</option>
+            {% endfor %}
+        </select>
+    </div>
+
+    {% if assessments %}
+        <div class="form-group" style="flex: 1 1 220px;">
+            <label class="form-label" for="assessment_id">Select Assessment</label>
+            <select name="assessment_id" id="assessment_id" class="form-select" onchange="this.form.submit()">
+                {% for a in assessments %}
+                    <option value="{{ a.id }}" {% if selected_assessment and a.id == selected_assessment.id %}selected{% endif %}>
+                        {{ a.assessment_name }} (Max {{ a.maximum_marks }} | Wt {{ a.weightage_percentage }}%)
+                    </option>
+                {% endfor %}
+            </select>
+        </div>
+    {% endif %}
+
+    {% if selected_subject and selected_class %}
+        <a href="{% url 'assessments:preview_publish' selected_subject.id selected_class.id %}" class="btn btn-success">
+            Preview &amp; Publish Marks
+        </a>
+    {% endif %}
+</form>
+
+{% if validation and validation.warnings %}
+    <div class="alert alert-warning" style="margin-bottom: 18px;">
+        <div>
+            <strong>Assessment Rule Note:</strong>
+            {% for w in validation.warnings %}{{ w }} {% endfor %}
+        </div>
+    </div>
+{% endif %}
+
+{% if selected_subject and selected_assessment %}
+<form method="post" class="card">
+    {% csrf_token %}
+    <input type="hidden" name="pair_key" value="{{ selected_key }}">
+    <input type="hidden" name="assessment_id" value="{{ selected_assessment.id }}">
+
+    <div class="card-header">
+        <div>
+            <h2 class="card-title">{{ selected_assessment.assessment_name }} &mdash; {{ selected_subject.subject_code }}</h2>
+            <div class="card-subtitle">
+                Maximum Marks: <strong>{{ selected_assessment.maximum_marks }}</strong> &middot;
+                Weightage: <strong>{{ selected_assessment.weightage_percentage }}%</strong> &middot;
+                Rule: {{ selected_subject.get_calculation_method_display }} (Final Max: {{ selected_subject.maximum_internal_marks }})
+            </div>
+        </div>
+        <div>
+            {% if selected_assessment.publication_status == 'PUBLISHED' %}
+                <span class="badge badge-success">Assessment Published</span>
+            {% else %}
+                <span class="badge badge-warning">Draft (Hidden from Students)</span>
+            {% endif %}
+        </div>
+    </div>
+
+    {% if has_published_marks %}
+        <div class="card-body" style="padding-bottom: 4px;">
+            {% if can_edit_published %}
+                <div class="alert alert-info" style="margin-bottom: 12px;">
+                    Some marks below are already published. Modifying a published mark requires entering a change reason; the previous mark is preserved in the immutable audit history.
+                </div>
+                <div class="form-group" style="max-width: 520px;">
+                    <label class="form-label" for="change_reason">Reason for Updating Published Marks</label>
+                    <input type="text" id="change_reason" name="change_reason" class="form-input" placeholder="e.g., Re-evaluation correction approved by HOD">
+                </div>
+            {% else %}
+                <div class="alert alert-warning" style="margin-bottom: 12px;">
+                    Published marks are locked. Only administrators or authorized staff with published-mark correction privileges can modify them.
+                </div>
+            {% endif %}
+        </div>
+    {% endif %}
+
+    <div class="table-responsive">
+        {% if student_rows %}
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>Student ID</th>
+                        <th>Student Name</th>
+                        <th>Marks Obtained (0 &ndash; {{ selected_assessment.maximum_marks }})</th>
+                        <th>Publication Status</th>
+                        <th>Current Final Internal</th>
+                        <th>Audit</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for row in student_rows %}
+                        <tr>
+                            <td><strong>{{ row.student.student_id }}</strong></td>
+                            <td>
+                                <div style="display:flex; align-items:center; gap:10px;">
+                                    <span class="avatar-circle">{{ row.student.initials }}</span>
+                                    <span>{{ row.student.full_name }}</span>
+                                </div>
+                            </td>
+                            <td>
+                                <input type="number"
+                                       name="marks_{{ row.student.id }}"
+                                       value="{% if row.mark %}{{ row.mark.marks_obtained }}{% endif %}"
+                                       step="0.5"
+                                       min="0"
+                                       max="{{ selected_assessment.maximum_marks }}"
+                                       class="form-input marks-input"
+                                       style="max-width: 140px;"
+                                       placeholder="0 - {{ selected_assessment.maximum_marks }}"
+                                       {% if row.mark and row.mark.publication_status == 'PUBLISHED' and not can_edit_published %}readonly{% endif %}>
+                            </td>
+                            <td>
+                                {% if row.mark %}
+                                    {% if row.mark.publication_status == 'PUBLISHED' %}
+                                        <span class="badge badge-success">Published</span>
+                                    {% else %}
+                                        <span class="badge badge-warning">Draft</span>
+                                    {% endif %}
+                                {% else %}
+                                    <span class="badge badge-neutral">Not Entered</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if row.calc.final_marks is not None %}
+                                    <strong>{{ row.calc.final_marks }}</strong> / {{ row.calc.maximum_internal_marks }}
+                                    <div class="help-text">{{ row.calc.status_label }}</div>
+                                {% else %}
+                                    <span class="help-text">{{ row.calc.status_label }}</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if row.mark %}
+                                    <a href="{% url 'assessments:mark_history' row.mark.id %}" class="btn btn-outline btn-sm">History</a>
+                                {% else %}
+                                    &mdash;
+                                {% endif %}
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+
+            <div class="card-body" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; border-top: 1px solid var(--border-soft);">
+                <span class="help-text">Server-side validation enforces numeric marks between 0 and {{ selected_assessment.maximum_marks }}.</span>
+                <div style="display:flex; gap:10px;">
+                    <a href="{% url 'assessments:preview_publish' selected_subject.id selected_class.id %}" class="btn btn-outline">Preview All Marks</a>
+                    <button type="submit" class="btn btn-primary">Save &amp; Recalculate Marks</button>
+                </div>
+            </div>
+        {% else %}
+            <div class="empty-state">
+                <h3>No Enrolled Students Found</h3>
+                <p>No active students are enrolled in {{ selected_subject.subject_code }} for {{ selected_class.label }}.</p>
+            </div>
+        {% endif %}
+    </div>
+</form>
+{% else %}
+    <div class="card">
+        <div class="empty-state">
+            <h3>No Assessments Configured for This Subject</h3>
+            <p>Ask the College Administrator to add assessments (e.g., Internal Test 1, Test 2, Assignment) under Subject Management.</p>
+        </div>
+    </div>
+{% endif %}
+{% endblock %}

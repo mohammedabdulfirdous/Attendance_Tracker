@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+{% block title %}Correct Attendance{% endblock %}
+{% block page_title %}Edit Attendance Session{% endblock %}
+{% block page_subtitle %}{{ session.subject.subject_code }} &mdash; {{ session.academic_class.label }} &middot; {{ session.session_date|date:"d M Y" }} (Session {{ session.session_number }}){% endblock %}
+
+{% block content %}
+<form method="post" class="card">
+    {% csrf_token %}
+    <div class="card-header">
+        <div>
+            <h2 class="card-title">Update Student Attendance</h2>
+            <div class="card-subtitle">All modifications are audited with your account and timestamp</div>
+        </div>
+        <div style="display:flex; gap:8px; align-items:center;">
+            <span class="badge badge-success">Present: <strong id="livePresentCount" style="margin-left:4px;">0</strong></span>
+            <span class="badge badge-danger">Absent: <strong id="liveAbsentCount" style="margin-left:4px;">0</strong></span>
+            <a href="{% url 'attendance:manage' %}" class="btn btn-outline btn-sm">&larr; Back</a>
+        </div>
+    </div>
+
+    <div class="card-body" style="padding-bottom: 6px;">
+        <div class="form-group" style="max-width: 480px;">
+            <label class="form-label" for="topic">Session Topic</label>
+            <input type="text" id="topic" name="topic" value="{{ session.topic }}" class="form-input">
+        </div>
+    </div>
+
+    <div class="table-responsive">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Student</th>
+                    <th>Student ID</th>
+                    <th>Attendance Status</th>
+                    <th>Remarks</th>
+                    <th>Last Updated</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for rec in records %}
+                    <tr>
+                        <td>
+                            <div style="display:flex; align-items:center; gap:10px;">
+                                <span class="avatar-circle">{{ rec.student.initials }}</span>
+                                <strong>{{ rec.student.full_name }}</strong>
+                            </div>
+                        </td>
+                        <td>{{ rec.student.student_id }}</td>
+                        <td>
+                            <div class="attendance-toggle-group">
+                                <input type="radio" class="att-radio" name="status_{{ rec.student.id }}" id="ep_{{ rec.student.id }}" value="PRESENT" {% if rec.attendance_status == 'PRESENT' %}checked{% endif %}>
+                                <label for="ep_{{ rec.student.id }}" class="att-pill-btn present-pill">PRESENT</label>
+
+                                <input type="radio" class="att-radio" name="status_{{ rec.student.id }}" id="ea_{{ rec.student.id }}" value="ABSENT" {% if rec.attendance_status == 'ABSENT' %}checked{% endif %}>
+                                <label for="ea_{{ rec.student.id }}" class="att-pill-btn absent-pill">ABSENT</label>
+                            </div>
+                        </td>
+                        <td>
+                            <input type="text" name="remarks_{{ rec.student.id }}" value="{{ rec.remarks }}" class="form-input" style="max-width: 220px;">
+                        </td>
+                        <td class="help-text">
+                            {{ rec.updated_at|date:"d M Y H:i" }}<br>
+                            by {{ rec.marked_by.username|default:"system" }}
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <div class="card-body" style="display:flex; justify-content:flex-end; gap:10px; border-top:1px solid var(--border-soft);">
+        <a href="{% url 'attendance:manage' %}" class="btn btn-outline">Cancel</a>
+        <button type="submit" class="btn btn-primary">Save Attendance Corrections</button>
+    </div>
+</form>
+{% endblock %}

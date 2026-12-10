@@ -1,0 +1,149 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Attendance & Internal Marks{% endblock %} | {{ college_settings.college_name|default:"College Management" }}</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{% static 'css/style.css' %}">
+    {% block extra_head %}{% endblock %}
+</head>
+<body>
+<div class="app-shell">
+    <div id="sidebarBackdrop" class="sidebar-backdrop"></div>
+
+    <!-- Role-Based Sidebar Navigation -->
+    <aside id="appSidebar" class="sidebar" aria-label="Main Navigation">
+        <div class="sidebar-brand">
+            <div class="brand-icon" aria-hidden="true">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M3 10L12 3l9 7"/><path d="M5 10v10h14V10"/><path d="M9 20v-6h6v6"/>
+                </svg>
+            </div>
+            <div>
+                <div class="brand-text-title">{{ college_settings.college_name|default:"Attendance Tracker" }}</div>
+                <div class="brand-text-sub">
+                    {% if user.is_admin_role %}Admin Portal{% elif user.is_staff_role %}Staff Portal{% else %}Student Portal{% endif %}
+                </div>
+            </div>
+        </div>
+
+        <nav class="sidebar-nav">
+            {% if user.is_admin_role %}
+                <div class="nav-section-label">Overview</div>
+                <a href="{% url 'academics:admin_dashboard' %}" class="nav-link {% if request.resolver_match.url_name == 'admin_dashboard' %}active{% endif %}">Dashboard</a>
+
+                <div class="nav-section-label">People & Academics</div>
+                <a href="{% url 'academics:student_list' %}" class="nav-link {% if 'student' in request.resolver_match.url_name %}active{% endif %}">Student Management</a>
+                <a href="{% url 'academics:staff_list' %}" class="nav-link {% if 'staff_' in request.resolver_match.url_name %}active{% endif %}">Staff Management</a>
+                <a href="{% url 'academics:department_list' %}" class="nav-link {% if 'department' in request.resolver_match.url_name %}active{% endif %}">Department Management</a>
+                <a href="{% url 'academics:class_list' %}" class="nav-link {% if 'class_' in request.resolver_match.url_name %}active{% endif %}">Class Management</a>
+                <a href="{% url 'academics:subject_list' %}" class="nav-link {% if 'subject' in request.resolver_match.url_name and 'handler' not in request.resolver_match.url_name %}active{% endif %}">Subject Management</a>
+
+                <div class="nav-section-label">Assignments</div>
+                <a href="{% url 'academics:assign_class_incharge' %}" class="nav-link {% if 'class_incharge' in request.resolver_match.url_name %}active{% endif %}">Assign Class Incharge</a>
+                <a href="{% url 'academics:assign_subject_handler' %}" class="nav-link {% if 'subject_handler' in request.resolver_match.url_name %}active{% endif %}">Assign Subject Handler</a>
+
+                <div class="nav-section-label">Records & Controls</div>
+                <a href="{% url 'academics:all_records' %}?tab=attendance" class="nav-link {% if request.resolver_match.url_name == 'all_records' and request.GET.tab == 'attendance' %}active{% endif %}">Attendance Records</a>
+                <a href="{% url 'academics:all_records' %}?tab=marks" class="nav-link {% if request.resolver_match.url_name == 'all_records' and request.GET.tab == 'marks' %}active{% endif %}">Internal Marks Records</a>
+                <a href="{% url 'academics:all_records' %}" class="nav-link {% if request.resolver_match.url_name == 'all_records' and not request.GET.tab %}active{% endif %}">All Records</a>
+                <a href="{% url 'reports:admin_reports' %}" class="nav-link {% if request.resolver_match.url_name == 'admin_reports' %}active{% endif %}">Reports</a>
+                <a href="{% url 'academics:audit_logs' %}" class="nav-link {% if request.resolver_match.url_name == 'audit_logs' %}active{% endif %}">Audit Logs</a>
+                <a href="{% url 'academics:settings' %}" class="nav-link {% if request.resolver_match.url_name == 'settings' %}active{% endif %}">Settings</a>
+
+            {% elif user.is_staff_role %}
+                <div class="nav-section-label">Workspace</div>
+                <a href="{% url 'staff:dashboard' %}" class="nav-link {% if request.resolver_match.url_name == 'dashboard' and request.resolver_match.app_name == 'staff' %}active{% endif %}">Dashboard</a>
+
+                {% if staff_is_class_incharge %}
+                    <a href="{% url 'staff:class_incharge' %}" class="nav-link {% if request.resolver_match.url_name == 'class_incharge' %}active{% endif %}">Class Incharge</a>
+                {% endif %}
+
+                {% if staff_is_subject_handler %}
+                    <a href="{% url 'staff:subject_handler' %}" class="nav-link {% if request.resolver_match.url_name == 'subject_handler' %}active{% endif %}">Subject Handler</a>
+                {% endif %}
+
+                {% if staff_is_class_incharge or staff_is_subject_handler %}
+                    <div class="nav-section-label">Operations</div>
+                    <a href="{% url 'attendance:manage' %}" class="nav-link {% if request.resolver_match.app_name == 'attendance' %}active{% endif %}">Attendance Management</a>
+                {% endif %}
+
+                {% if staff_is_subject_handler %}
+                    <a href="{% url 'assessments:marks_entry' %}" class="nav-link {% if request.resolver_match.app_name == 'assessments' %}active{% endif %}">Internal Marks</a>
+                {% endif %}
+
+                {% if staff_is_class_incharge or staff_is_subject_handler %}
+                    <a href="{% url 'reports:staff_reports' %}" class="nav-link {% if request.resolver_match.url_name == 'staff_reports' %}active{% endif %}">Student Reports</a>
+                {% endif %}
+
+            {% else %}
+                <div class="nav-section-label">Student Portal</div>
+                <a href="{% url 'students:dashboard' %}" class="nav-link {% if request.resolver_match.url_name == 'dashboard' %}active{% endif %}">Dashboard</a>
+                <a href="{% url 'students:profile' %}" class="nav-link {% if request.resolver_match.url_name == 'profile' %}active{% endif %}">My Profile</a>
+                <a href="{% url 'students:attendance' %}" class="nav-link {% if request.resolver_match.url_name == 'attendance' %}active{% endif %}">Attendance</a>
+                <a href="{% url 'students:internal_marks' %}" class="nav-link {% if request.resolver_match.url_name == 'internal_marks' %}active{% endif %}">Internal Marks</a>
+            {% endif %}
+        </nav>
+
+        <div class="sidebar-footer">
+            <form method="post" action="{% url 'accounts:logout' %}">
+                {% csrf_token %}
+                <button type="submit" class="logout-btn">Sign Out</button>
+            </form>
+        </div>
+    </aside>
+
+    <!-- Main Workspace Area -->
+    <div class="main-wrapper">
+        <header class="topbar">
+            <div class="topbar-left">
+                <button type="button" id="menuToggleBtn" class="menu-toggle-btn" aria-label="Toggle Menu">&#9776;</button>
+                <div>
+                    <div class="page-title">{% block page_title %}Dashboard{% endblock %}</div>
+                    {% block page_subtitle_block %}
+                        <div class="page-subtitle">{% block page_subtitle %}{% endblock %}</div>
+                    {% endblock %}
+                </div>
+            </div>
+
+            <div class="topbar-right">
+                {% if college_settings %}
+                    <span class="acad-year-pill">AY {{ college_settings.academic_year }}</span>
+                {% endif %}
+                <div class="user-chip">
+                    <span class="avatar-circle">{{ user.initials }}</span>
+                    <div>
+                        <div class="user-chip-name">{{ user.display_name }}</div>
+                        <div class="user-chip-role">{{ user.get_role_display }}</div>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <main class="main-content">
+            {% if messages %}
+                <div class="alerts-stack" role="status" aria-live="polite">
+                    {% for message in messages %}
+                        <div class="alert alert-{{ message.tags|default:'info' }}">
+                            <span>{{ message }}</span>
+                            <button type="button" class="alert-close" aria-label="Dismiss">&times;</button>
+                        </div>
+                    {% endfor %}
+                </div>
+            {% endif %}
+
+            {% block content %}{% endblock %}
+        </main>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+<script src="{% static 'js/main.js' %}"></script>
+<script src="{% static 'js/attendance_charts.js' %}"></script>
+{% block extra_scripts %}{% endblock %}
+</body>
+</html>

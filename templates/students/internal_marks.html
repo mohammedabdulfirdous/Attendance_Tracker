@@ -1,0 +1,170 @@
+{% extends "base.html" %}
+{% block title %}Internal Marks{% endblock %}
+{% block page_title %}Internal Marks Dashboard{% endblock %}
+{% block page_subtitle %}Published subject-wise assessment scores and calculated internal marks{% endblock %}
+
+{% block content %}
+<section class="kpi-grid">
+    <div class="kpi-card">
+        <div class="kpi-top"><span class="kpi-label">Registered Subjects</span><span class="kpi-icon primary">S</span></div>
+        <div class="kpi-value">{{ subject_marks_list|length }}</div>
+        <div class="kpi-foot">{{ published_subjects_count }} with calculated marks</div>
+    </div>
+    <div class="kpi-card">
+        <div class="kpi-top"><span class="kpi-label">Total Internal Earned</span><span class="kpi-icon sage">&#9733;</span></div>
+        <div class="kpi-value">{{ total_final_earned }}</div>
+        <div class="kpi-foot">Out of {{ total_final_max }} maximum</div>
+    </div>
+    <div class="kpi-card">
+        <div class="kpi-top"><span class="kpi-label">Overall Internal %</span><span class="kpi-icon primary">%</span></div>
+        <div class="kpi-value">{% if overall_marks_pct is not None %}{{ overall_marks_pct }}%{% else %}&mdash;{% endif %}</div>
+        <div class="kpi-foot">Across published subjects</div>
+    </div>
+    <div class="kpi-card">
+        <div class="kpi-top"><span class="kpi-label">Visibility Policy</span><span class="kpi-icon amber">i</span></div>
+        <div class="kpi-value" style="font-size: 17px; padding-top: 6px;">Published Only</div>
+        <div class="kpi-foot">Unpublished scores appear as Pending</div>
+    </div>
+</section>
+
+<!-- Consolidated Subject-wise Internal Marks Matrix -->
+<section class="card">
+    <div class="card-header">
+        <div>
+            <h2 class="card-title">Subject-wise Internal Marks Summary</h2>
+            <div class="card-subtitle">Dynamic columns automatically adapt to each subject's configured assessment structure</div>
+        </div>
+    </div>
+    <div class="table-responsive">
+        {% if subject_marks_list %}
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>Subject Code</th>
+                        <th>Subject Name</th>
+                        {% for col in dynamic_columns %}
+                            <th>{{ col }}</th>
+                        {% endfor %}
+                        <th>Calculated Internal Marks</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for item in subject_marks_list %}
+                        <tr>
+                            <td><strong>{{ item.subject.subject_code }}</strong></td>
+                            <td>
+                                {{ item.subject.subject_name }}
+                                <div class="help-text">{{ item.subject.get_calculation_method_display }}</div>
+                            </td>
+                            {% for cell in item.ordered_cells %}
+                                <td>
+                                    {% if cell is None %}
+                                        <span class="help-text">N/A</span>
+                                    {% elif cell.is_pending %}
+                                        <span class="badge badge-neutral">Pending</span>
+                                        <div class="help-text">Max {{ cell.maximum_marks }}</div>
+                                    {% else %}
+                                        <strong>{{ cell.raw_marks }}</strong> / {{ cell.maximum_marks }}
+                                        {% if cell.weighted_contribution_marks is not None %}
+                                            <div class="help-text">+{{ cell.weighted_contribution_marks }} wt</div>
+                                        {% endif %}
+                                    {% endif %}
+                                </td>
+                            {% endfor %}
+                            <td>
+                                {% if item.final_marks is not None %}
+                                    <strong style="font-size: 15.5px;">{{ item.final_marks }}</strong> / {{ item.maximum_internal_marks }}
+                                    {% if item.final_percentage is not None %}
+                                        <div class="help-text">{{ item.final_percentage }}%</div>
+                                    {% endif %}
+                                {% else %}
+                                    <span class="badge badge-warning">{{ item.status_label }}</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if item.status_code == 'FINAL' %}
+                                    <span class="badge badge-success">Final</span>
+                                {% elif item.status_code == 'PROVISIONAL' %}
+                                    <span class="badge badge-primary">{{ item.status_label }}</span>
+                                {% else %}
+                                    <span class="badge badge-warning">{{ item.status_label }}</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        {% else %}
+            <div class="empty-state">
+                <h3>No Registered Subjects</h3>
+                <p>You are not enrolled in any active subjects for this academic year.</p>
+            </div>
+        {% endif %}
+    </div>
+</section>
+
+<!-- Detailed Subject Performance Cards -->
+{% if subject_marks_list %}
+    <div class="grid-2">
+        {% for item in subject_marks_list %}
+            <div class="card" style="margin-bottom: 0;">
+                <div class="card-header">
+                    <div>
+                        <h3 class="card-title">{{ item.subject.subject_code }} &mdash; {{ item.subject.subject_name }}</h3>
+                        <div class="card-subtitle">Max Internal: {{ item.maximum_internal_marks }} &middot; {{ item.subject.get_calculation_method_display }}</div>
+                    </div>
+                    {% if item.final_marks is not None %}
+                        <span class="badge badge-primary">{{ item.final_marks }} / {{ item.maximum_internal_marks }}</span>
+                    {% else %}
+                        <span class="badge badge-warning">Pending</span>
+                    {% endif %}
+                </div>
+                <div class="table-responsive">
+                    {% if item.assessments %}
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>Assessment</th>
+                                    <th>Raw Marks</th>
+                                    <th>Weightage</th>
+                                    <th>Contribution</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for a in item.assessments %}
+                                    <tr>
+                                        <td>
+                                            {{ a.assessment.assessment_name }}
+                                            {% if not a.assessment.contributes_to_final %}<span class="badge badge-neutral">Non-weighted</span>{% endif %}
+                                        </td>
+                                        <td>
+                                            {% if a.is_pending %}
+                                                <span class="badge badge-neutral">Pending</span>
+                                            {% else %}
+                                                <strong>{{ a.raw_marks }}</strong> / {{ a.maximum_marks }} ({{ a.assessment_pct }}%)
+                                            {% endif %}
+                                        </td>
+                                        <td>{{ a.weightage_percentage }}%</td>
+                                        <td>
+                                            {% if a.weighted_contribution_marks is not None %}
+                                                {{ a.weighted_contribution_marks }} marks
+                                            {% elif not a.is_pending %}
+                                                {{ a.raw_marks }} raw
+                                            {% else %}
+                                                &mdash;
+                                            {% endif %}
+                                        </td>
+                                    </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    {% else %}
+                        <div class="card-body help-text">No assessments configured for this subject yet.</div>
+                    {% endif %}
+                </div>
+            </div>
+        {% endfor %}
+    </div>
+{% endif %}
+{% endblock %}

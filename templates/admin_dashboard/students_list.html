@@ -1,0 +1,113 @@
+{% extends "base.html" %}
+{% block title %}Student Management{% endblock %}
+{% block page_title %}Student Management{% endblock %}
+{% block page_subtitle %}Add, edit, activate/deactivate, register subjects, and import/export students{% endblock %}
+
+{% block content %}
+<div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; margin-bottom:18px;">
+    <div style="display:flex; gap:10px; flex-wrap:wrap;">
+        <a href="{% url 'academics:student_create' %}" class="btn btn-primary">+ Add New Student</a>
+        <a href="{% url 'academics:student_export_csv' %}" class="btn btn-success">Export CSV</a>
+    </div>
+    <form method="post" action="{% url 'academics:student_import_csv' %}" enctype="multipart/form-data" style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+        {% csrf_token %}
+        <input type="file" name="csv_file" accept=".csv" required class="form-input" style="width:auto; padding:6px 10px;">
+        <button type="submit" class="btn btn-secondary btn-sm">Import CSV</button>
+    </form>
+</div>
+
+<form method="get" class="filter-bar">
+    <div class="form-group">
+        <label class="form-label">Search Student</label>
+        <input type="text" name="q" value="{{ q }}" class="form-input" placeholder="ID, Name, Email, Username">
+    </div>
+    <div class="form-group">
+        <label class="form-label">Department</label>
+        <select name="department" class="form-select">
+            <option value="">All Departments</option>
+            {% for d in departments %}
+                <option value="{{ d.id }}" {% if dept_id == d.id|stringformat:"s" %}selected{% endif %}>{{ d.department_code }}</option>
+            {% endfor %}
+        </select>
+    </div>
+    <div class="form-group">
+        <label class="form-label">Year</label>
+        <select name="year" class="form-select">
+            <option value="">All Years</option>
+            <option value="1" {% if year_filter == '1' %}selected{% endif %}>1st Year</option>
+            <option value="2" {% if year_filter == '2' %}selected{% endif %}>2nd Year</option>
+            <option value="3" {% if year_filter == '3' %}selected{% endif %}>3rd Year</option>
+            <option value="4" {% if year_filter == '4' %}selected{% endif %}>4th Year</option>
+        </select>
+    </div>
+    <div class="form-group">
+        <label class="form-label">Account Status</label>
+        <select name="status" class="form-select">
+            <option value="">All</option>
+            <option value="active" {% if status_filter == 'active' %}selected{% endif %}>Active</option>
+            <option value="inactive" {% if status_filter == 'inactive' %}selected{% endif %}>Inactive</option>
+        </select>
+    </div>
+    <button type="submit" class="btn btn-primary">Filter</button>
+    <a href="{% url 'academics:student_list' %}" class="btn btn-outline">Reset</a>
+</form>
+
+<div class="card">
+    <div class="card-header">
+        <div>
+            <h2 class="card-title">Student Directory ({{ students|length }})</h2>
+            <div class="card-subtitle">CSV Import headers: student_id, full_name, username, email, password, department_code, year_of_study, section, semester, academic_year</div>
+        </div>
+    </div>
+    <div class="table-responsive">
+        {% if students %}
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>Student ID</th>
+                        <th>Full Name</th>
+                        <th>Department &amp; Class</th>
+                        <th>Semester / AY</th>
+                        <th>Email</th>
+                        <th>Status</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for s in students %}
+                        <tr>
+                            <td><strong>{{ s.student_id }}</strong></td>
+                            <td>
+                                <a href="{% url 'academics:student_detail' s.id %}" style="font-weight:600;">{{ s.full_name }}</a>
+                                <div class="help-text">@{{ s.user.username }}</div>
+                            </td>
+                            <td>{{ s.department.department_code }} &middot; Y{{ s.year_of_study }} Sec {{ s.section }}</td>
+                            <td>Sem {{ s.semester }} <div class="help-text">{{ s.academic_year }}</div></td>
+                            <td class="help-text">{{ s.registered_email }}</td>
+                            <td>
+                                {% if s.user.is_active %}<span class="badge badge-success">Active</span>{% else %}<span class="badge badge-danger">Inactive</span>{% endif %}
+                            </td>
+                            <td style="display:flex; gap:6px; flex-wrap:wrap;">
+                                <a href="{% url 'academics:student_detail' s.id %}" class="btn btn-outline btn-sm">Profile</a>
+                                <a href="{% url 'academics:student_edit' s.id %}" class="btn btn-secondary btn-sm">Edit</a>
+                                <form method="post" action="{% url 'academics:student_toggle_active' s.id %}">
+                                    {% csrf_token %}
+                                    <button type="submit" class="btn btn-sm {% if s.user.is_active %}btn-danger{% else %}btn-success{% endif %}"
+                                            data-confirm="{% if s.user.is_active %}Deactivate{% else %}Activate{% endif %} account for {{ s.full_name }}?">
+                                        {% if s.user.is_active %}Deactivate{% else %}Activate{% endif %}
+                                    </button>
+                                </form>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        {% else %}
+            <div class="empty-state">
+                <h3>No Students Found</h3>
+                <p>Add students individually or upload a CSV file above.</p>
+            </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

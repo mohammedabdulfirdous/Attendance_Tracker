@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% block title %}{% if mode == 'edit' %}Edit Subject{% else %}Create Subject{% endif %}{% endblock %}
+{% block page_title %}{% if mode == 'edit' %}Edit Subject: {{ subject.subject_code }}{% else %}Create New Subject{% endif %}{% endblock %}
+{% block page_subtitle %}Configure department applicability and internal marks calculation rules{% endblock %}
+
+{% block content %}
+<div class="card">
+    <div class="card-header">
+        <h2 class="card-title">Subject Configuration</h2>
+        <a href="{% url 'academics:subject_list' %}" class="btn btn-outline btn-sm">&larr; Back to Subjects</a>
+    </div>
+    <div class="card-body">
+        <form method="post">
+            {% csrf_token %}
+            <div class="form-grid-2">
+                <div class="form-group">
+                    <label class="form-label">Subject Code</label>
+                    {{ form.subject_code }}
+                    {% for e in form.subject_code.errors %}<span class="field-error">{{ e }}</span>{% endfor %}
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Subject Name</label>
+                    {{ form.subject_name }}
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Department</label>
+                    {{ form.department }}
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Year of Study</label>
+                    {{ form.year_of_study }}
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Semester</label>
+                    {{ form.semester }}
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Applicable Sections</label>
+                    {{ form.applicable_sections }}
+                    <span class="help-text">Enter ALL or comma-separated sections (e.g., A,B)</span>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Maximum Final Internal Marks</label>
+                    {{ form.maximum_internal_marks }}
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Final Calculation Method</label>
+                    {{ form.calculation_method }}
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Missing / Unpublished Marks Policy</label>
+                    {{ form.missing_mark_policy }}
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Rounding Rule</label>
+                    {{ form.rounding_rule }}
+                </div>
+            </div>
+            <label class="form-check-row">{{ form.is_active }}<span>Subject Active</span></label>
+            <div style="display:flex; gap:10px; justify-content:flex-end;">
+                <a href="{% url 'academics:subject_list' %}" class="btn btn-outline">Cancel</a>
+                <button type="submit" class="btn btn-primary">{% if mode == 'edit' %}Update Subject{% else %}Create &amp; Configure Assessments{% endif %}</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+{% block title %}Assign Subject Handler{% endblock %}
+{% block page_title %}Assign Subject Handler{% endblock %}
+{% block page_subtitle %}Authorize staff members to handle specific subjects and enter internal marks for student classes{% endblock %}
+
+{% block content %}
+<div class="grid-1-2">
+    <div class="card">
+        <div class="card-header">
+            <h2 class="card-title">{% if edit_instance %}Update Assignment{% else %}New Subject Handler Assignment{% endif %}</h2>
+        </div>
+        <div class="card-body">
+            {% if form.non_field_errors %}
+                <div class="alert alert-danger" style="margin-bottom:14px;">{{ form.non_field_errors }}</div>
+            {% endif %}
+            <form method="post">
+                {% csrf_token %}
+                {% if edit_instance %}<input type="hidden" name="assignment_id" value="{{ edit_instance.id }}">{% endif %}
+                <div class="form-group">
+                    <label class="form-label">Subject</label>
+                    {{ form.subject }}
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Academic Class</label>
+                    {{ form.academic_class }}
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Assigned Staff Member</label>
+                    {{ form.staff }}
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Academic Year</label>
+                    {{ form.academic_year }}
+                </div>
+                <label class="form-check-row">{{ form.is_active }}<span>Active Assignment</span></label>
+                <div style="display:flex; gap:10px;">
+                    <button type="submit" class="btn btn-primary">{% if edit_instance %}Update Assignment{% else %}Assign Subject Handler{% endif %}</button>
+                    {% if edit_instance %}<a href="{% url 'academics:assign_subject_handler' %}" class="btn btn-outline">Cancel</a>{% endif %}
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-header">
+            <h2 class="card-title">Subject Handler Assignments ({{ assignments|length }})</h2>
+        </div>
+        <div class="table-responsive">
+            {% if assignments %}
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Subject</th>
+                            <th>Class</th>
+                            <th>Assigned Staff</th>
+                            <th>Status</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for a in assignments %}
+                            <tr>
+                                <td><strong>{{ a.subject.subject_code }}</strong><div class="help-text">{{ a.subject.subject_name }}</div></td>
+                                <td>{{ a.academic_class.label }}<div class="help-text">{{ a.academic_year }}</div></td>
+                                <td><strong>{{ a.staff.full_name }}</strong><div class="help-text">{{ a.staff.staff_id }}</div></td>
+                                <td>{% if a.is_active %}<span class="badge badge-success">Active</span>{% else %}<span class="badge badge-neutral">Inactive</span>{% endif %}</td>
+                                <td style="display:flex; gap:6px;">
+                                    <a href="?edit={{ a.id }}" class="btn btn-outline btn-sm">Edit</a>
+                                    <form method="post" action="{% url 'academics:remove_subject_handler' a.id %}">
+                                        {% csrf_token %}
+                                        <button type="submit" class="btn btn-danger btn-sm" data-confirm="Remove Subject Handler assignment?">Remove</button>
+                                    </form>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            {% else %}
+                <div class="empty-state"><h3>No Subject Handler Assignments Yet</h3></div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

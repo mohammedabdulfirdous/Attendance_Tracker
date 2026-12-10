@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+{% block title %}Reports & Exports{% endblock %}
+{% block page_title %}College Reports &amp; CSV Exports{% endblock %}
+{% block page_subtitle %}Generate real-time database reports across attendance, internal marks, and departments{% endblock %}
+
+{% block content %}
+<div class="tabs-bar">
+    <a href="?type=department_summary" class="tab-pill {% if report_type == 'department_summary' %}active{% endif %}">Department Summary</a>
+    <a href="?type=class_attendance" class="tab-pill {% if report_type == 'class_attendance' %}active{% endif %}">Class Attendance</a>
+    <a href="?type=student_attendance" class="tab-pill {% if report_type == 'student_attendance' %}active{% endif %}">Student-wise Attendance</a>
+    <a href="?type=subject_attendance" class="tab-pill {% if report_type == 'subject_attendance' %}active{% endif %}">Subject-wise Attendance</a>
+    <a href="?type=low_attendance" class="tab-pill {% if report_type == 'low_attendance' %}active{% endif %}">Low Attendance Students</a>
+    <a href="?type=internal_marks" class="tab-pill {% if report_type == 'internal_marks' %}active{% endif %}">Internal Marks</a>
+</div>
+
+<form method="get" class="filter-bar">
+    <input type="hidden" name="type" value="{{ report_type }}">
+    <div class="form-group">
+        <label class="form-label" for="department">Department</label>
+        <select name="department" id="department" class="form-select">
+            <option value="">All Departments</option>
+            {% for d in departments %}
+                <option value="{{ d.id }}" {% if dept_id == d.id|stringformat:"s" %}selected{% endif %}>{{ d.department_code }} - {{ d.department_name }}</option>
+            {% endfor %}
+        </select>
+    </div>
+    {% if report_type != 'department_summary' and report_type != 'subject_attendance' %}
+    <div class="form-group">
+        <label class="form-label" for="academic_class">Class</label>
+        <select name="academic_class" id="academic_class" class="form-select">
+            <option value="">All Classes</option>
+            {% for c in classes %}
+                <option value="{{ c.id }}" {% if class_id == c.id|stringformat:"s" %}selected{% endif %}>{{ c.label }}</option>
+            {% endfor %}
+        </select>
+    </div>
+    {% endif %}
+    {% if report_type == 'subject_attendance' or report_type == 'internal_marks' %}
+    <div class="form-group">
+        <label class="form-label" for="subject">Subject</label>
+        <select name="subject" id="subject" class="form-select">
+            <option value="">All Subjects</option>
+            {% for s in subjects %}
+                <option value="{{ s.id }}" {% if subject_id == s.id|stringformat:"s" %}selected{% endif %}>{{ s.subject_code }} - {{ s.subject_name }}</option>
+            {% endfor %}
+        </select>
+    </div>
+    {% endif %}
+    <button type="submit" class="btn btn-primary">Generate Report</button>
+    <a href="?type={{ report_type }}&department={{ dept_id }}&academic_class={{ class_id }}&subject={{ subject_id }}&export=csv" class="btn btn-success">Download CSV</a>
+</form>
+
+<div class="card">
+    <div class="card-header">
+        <div>
+            <h2 class="card-title">{{ report_title }}</h2>
+            <div class="card-subtitle">{{ rows|length }} row(s) generated directly from MySQL records</div>
+        </div>
+    </div>
+    <div class="table-responsive">
+        {% if rows %}
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        {% for h in headers %}<th>{{ h }}</th>{% endfor %}
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for row in rows %}
+                        <tr>
+                            {% for cell in row %}<td>{{ cell }}</td>{% endfor %}
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        {% else %}
+            <div class="empty-state">
+                <h3>No Data Found for Selected Filters</h3>
+                <p>Try widening your filters or recording attendance / marks first.</p>
+            </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

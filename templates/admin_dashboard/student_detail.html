@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+{% block title %}Student Profile: {{ student.student_id }}{% endblock %}
+{% block page_title %}{{ student.full_name }} ({{ student.student_id }}){% endblock %}
+{% block page_subtitle %}{{ student.department.department_name }} &middot; Year {{ student.year_of_study }} Sec {{ student.section }} (Sem {{ student.semester }}) &middot; AY {{ student.academic_year }}{% endblock %}
+
+{% block content %}
+<div style="display:flex; justify-content:space-between; margin-bottom:16px;">
+    <a href="{% url 'academics:student_list' %}" class="btn btn-outline btn-sm">&larr; Back to Directory</a>
+    <a href="{% url 'academics:student_edit' student.id %}" class="btn btn-primary btn-sm">Edit Student &amp; Enrollments</a>
+</div>
+
+<section class="kpi-grid">
+    <div class="kpi-card">
+        <div class="kpi-top"><span class="kpi-label">Overall Attendance</span><span class="kpi-icon primary">%</span></div>
+        <div class="kpi-value">{% if att_summary.overall_percentage is not None %}{{ att_summary.overall_percentage }}%{% else %}&mdash;{% endif %}</div>
+        <div class="kpi-foot"><span class="badge {{ att_summary.overall_status.css_class }}">{{ att_summary.overall_status.label }}</span></div>
+    </div>
+    <div class="kpi-card">
+        <div class="kpi-top"><span class="kpi-label">Classes Conducted</span><span class="kpi-icon primary">C</span></div>
+        <div class="kpi-value">{{ att_summary.total_conducted }}</div>
+        <div class="kpi-foot">{{ att_summary.total_attended }} attended / {{ att_summary.total_absent }} absent</div>
+    </div>
+    <div class="kpi-card">
+        <div class="kpi-top"><span class="kpi-label">Enrolled Subjects</span><span class="kpi-icon sage">S</span></div>
+        <div class="kpi-value">{{ marks_breakdown|length }}</div>
+        <div class="kpi-foot">{{ student.registered_email }}</div>
+    </div>
+    <div class="kpi-card">
+        <div class="kpi-top"><span class="kpi-label">Account Status</span><span class="kpi-icon amber">A</span></div>
+        <div class="kpi-value" style="font-size:20px;">{% if student.user.is_active %}Active{% else %}Inactive{% endif %}</div>
+        <div class="kpi-foot">@{{ student.user.username }}</div>
+    </div>
+</section>
+
+<div class="card">
+    <div class="card-header"><h2 class="card-title">Subject-wise Attendance</h2></div>
+    <div class="table-responsive">
+        {% if att_summary.subject_rows %}
+            <table class="data-table">
+                <thead>
+                    <tr><th>Subject</th><th>Conducted</th><th>Attended</th><th>Absent</th><th>Percentage</th><th>Status</th></tr>
+                </thead>
+                <tbody>
+                    {% for row in att_summary.subject_rows %}
+                        <tr>
+                            <td><strong>{{ row.subject.subject_code }}</strong> &mdash; {{ row.subject.subject_name }}</td>
+                            <td>{{ row.conducted }}</td>
+                            <td>{{ row.attended }}</td>
+                            <td>{{ row.absent }}</td>
+                            <td>{% if row.percentage is not None %}<strong>{{ row.percentage }}%</strong>{% else %}No classes{% endif %}</td>
+                            <td><span class="badge {{ row.status.css_class }}">{{ row.status.label }}</span></td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        {% else %}
+            <div class="empty-state"><h3>No Subject Enrollments</h3></div>
+        {% endif %}
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header"><h2 class="card-title">Internal Marks Overview (Admin View — Includes Drafts)</h2></div>
+    <div class="table-responsive">
+        {% if marks_breakdown %}
+            <table class="data-table">
+                <thead>
+                    <tr><th>Subject</th><th>Assessments Entered</th><th>Calculated Final Internal</th><th>Status</th></tr>
+                </thead>
+                <tbody>
+                    {% for item in marks_breakdown %}
+                        <tr>
+                            <td><strong>{{ item.subject.subject_code }}</strong> &mdash; {{ item.subject.subject_name }}</td>
+                            <td>{{ item.contributing_available }} / {{ item.contributing_total }}</td>
+                            <td>{% if item.final_marks is not None %}<strong>{{ item.final_marks }}</strong> / {{ item.maximum_internal_marks }}{% else %}&mdash;{% endif %}</td>
+                            <td><span class="badge badge-primary">{{ item.status_label }}</span></td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        {% else %}
+            <div class="empty-state"><h3>No Internal Marks Yet</h3></div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

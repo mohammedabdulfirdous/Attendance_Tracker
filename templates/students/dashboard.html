@@ -1,0 +1,214 @@
+{% extends "base.html" %}
+{% block title %}Student Dashboard{% endblock %}
+{% block page_title %}Welcome, {{ student.full_name }}{% endblock %}
+{% block page_subtitle %}{{ student.student_id }} &middot; {{ student.department.department_code }} &middot; Year {{ student.year_of_study }} Sec {{ student.section }} (Semester {{ student.semester }}){% endblock %}
+
+{% block content %}
+{% if summary.overall_status.is_low or summary.low_subjects %}
+    <div class="alert alert-danger" style="margin-bottom: 20px;">
+        <div>
+            <strong>Attendance Warning:</strong>
+            {% if summary.overall_status.is_low %}
+                Your overall attendance ({{ summary.overall_percentage }}%) is below the required minimum of {{ summary.threshold_min }}%.
+            {% else %}
+                You have {{ summary.low_subjects|length }} subject(s) below the required {{ summary.threshold_min }}% threshold.
+            {% endif %}
+            Please attend upcoming sessions regularly.
+        </div>
+        <a href="{% url 'students:attendance' %}" class="btn btn-danger btn-sm">View Details</a>
+    </div>
+{% endif %}
+
+<!-- KPI Summary Cards -->
+<section class="kpi-grid">
+    <div class="kpi-card">
+        <div class="kpi-top">
+            <span class="kpi-label">Overall Attendance</span>
+            <span class="kpi-icon primary">%</span>
+        </div>
+        <div class="kpi-value">
+            {% if summary.overall_percentage is not None %}{{ summary.overall_percentage }}%{% else %}&mdash;{% endif %}
+        </div>
+        <div class="kpi-foot">
+            <span class="badge {{ summary.overall_status.css_class }}">{{ summary.overall_status.label }}</span>
+            <span>Min {{ summary.threshold_min }}%</span>
+        </div>
+    </div>
+
+    <div class="kpi-card">
+        <div class="kpi-top">
+            <span class="kpi-label">Total Conducted Classes</span>
+            <span class="kpi-icon primary">C</span>
+        </div>
+        <div class="kpi-value">{{ summary.total_conducted }}</div>
+        <div class="kpi-foot">Across {{ summary.subject_rows|length }} enrolled subject(s)</div>
+    </div>
+
+    <div class="kpi-card">
+        <div class="kpi-top">
+            <span class="kpi-label">Classes Attended</span>
+            <span class="kpi-icon sage">&#10003;</span>
+        </div>
+        <div class="kpi-value">{{ summary.total_attended }}</div>
+        <div class="kpi-foot"><span class="badge badge-success">Present</span></div>
+    </div>
+
+    <div class="kpi-card">
+        <div class="kpi-top">
+            <span class="kpi-label">Classes Absent</span>
+            <span class="kpi-icon rose">&times;</span>
+        </div>
+        <div class="kpi-value">{{ summary.total_absent }}</div>
+        <div class="kpi-foot"><span class="badge badge-danger">Missed Sessions</span></div>
+    </div>
+</section>
+
+<!-- Weekly Chart & Overall Doughnut -->
+<section class="grid-2-1">
+    <div class="card">
+        <div class="card-header">
+            <div>
+                <h2 class="card-title">Weekly Attendance Graph</h2>
+                <div class="card-subtitle">Week: {{ weekly_data.week_range }}</div>
+            </div>
+            <div style="display:flex; gap:6px;">
+                <button type="button" class="tab-pill active" data-chart-type="bar">Bar</button>
+                <button type="button" class="tab-pill" data-chart-type="line">Line</button>
+            </div>
+        </div>
+        <div class="card-body">
+            <div class="chart-box">
+                <canvas id="weeklyAttendanceChart"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-header">
+            <div>
+                <h2 class="card-title">Overall Status</h2>
+                <div class="card-subtitle">Attended vs Absent</div>
+            </div>
+        </div>
+        <div class="card-body">
+            <div class="doughnut-wrap">
+                <canvas id="overallAttendanceDoughnut"></canvas>
+                <div class="doughnut-center">
+                    <span class="doughnut-pct">
+                        {% if summary.overall_percentage is not None %}{{ summary.overall_percentage }}%{% else %}N/A{% endif %}
+                    </span>
+                    <span class="doughnut-caption">Overall</span>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Subject-wise Attendance Breakdown -->
+<section class="card">
+    <div class="card-header">
+        <div>
+            <h2 class="card-title">Subject-wise Attendance Breakdown</h2>
+            <div class="card-subtitle">Green &ge; {{ summary.threshold_warn }}% &middot; Orange {{ summary.threshold_min }}%&ndash;{{ summary.threshold_warn }}% &middot; Red &lt; {{ summary.threshold_min }}%</div>
+        </div>
+        <a href="{% url 'students:attendance' %}" class="btn btn-outline btn-sm">Full Attendance History</a>
+    </div>
+    <div class="table-responsive">
+        {% if summary.subject_rows %}
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>Subject</th>
+                        <th>Conducted</th>
+                        <th>Attended</th>
+                        <th>Absent</th>
+                        <th>Percentage</th>
+                        <th style="width: 22%;">Progress</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for row in summary.subject_rows %}
+                        <tr>
+                            <td>
+                                <strong>{{ row.subject.subject_code }}</strong>
+                                <div class="help-text">{{ row.subject.subject_name }}</div>
+                            </td>
+                            <td>{{ row.conducted }}</td>
+                            <td>{{ row.attended }}</td>
+                            <td>{{ row.absent }}</td>
+                            <td>
+                                {% if row.percentage is not None %}
+                                    <strong>{{ row.percentage }}%</strong>
+                                {% else %}
+                                    <span class="help-text">No classes conducted</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <div class="progress-track">
+                                    <div class="progress-fill {% if row.status.code == 'SATISFACTORY' %}success{% elif row.status.code == 'ATTENTION' %}warning{% elif row.status.code == 'LOW' %}danger{% endif %}"
+                                         style="width: {% if row.percentage is not None %}{{ row.percentage }}%{% else %}0%{% endif %};"></div>
+                                </div>
+                            </td>
+                            <td><span class="badge {{ row.status.css_class }}">{{ row.status.label }}</span></td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        {% else %}
+            <div class="empty-state">
+                <h3>No Enrolled Subjects Yet</h3>
+                <p>Once your administrator registers you in semester subjects, your attendance will appear here.</p>
+            </div>
+        {% endif %}
+    </div>
+</section>
+
+<!-- Recent Attendance History -->
+<section class="card">
+    <div class="card-header">
+        <div>
+            <h2 class="card-title">Recent Daily Attendance</h2>
+            <div class="card-subtitle">Latest recorded sessions</div>
+        </div>
+        <a href="{% url 'students:internal_marks' %}" class="btn btn-secondary btn-sm">View Internal Marks</a>
+    </div>
+    <div class="table-responsive">
+        {% if recent_records %}
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>Date</th>
+                        <th>Session</th>
+                        <th>Subject</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for rec in recent_records %}
+                        <tr>
+                            <td>{{ rec.attendance_session.session_date|date:"d M Y" }}</td>
+                            <td>Session {{ rec.attendance_session.session_number }}</td>
+                            <td><strong>{{ rec.attendance_session.subject.subject_code }}</strong> &mdash; {{ rec.attendance_session.subject.subject_name }}</td>
+                            <td>
+                                {% if rec.attendance_status == 'PRESENT' %}
+                                    <span class="badge badge-success">Present</span>
+                                {% else %}
+                                    <span class="badge badge-danger">Absent</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        {% else %}
+            <div class="empty-state">
+                <h3>No Attendance Recorded Yet</h3>
+                <p>Your daily attendance sessions will show here once staff begins recording classes.</p>
+            </div>
+        {% endif %}
+    </div>
+</section>
+
+<script id="studentChartData" type="application/json">{{ chart_payload_json|safe }}</script>
+{% endblock %}

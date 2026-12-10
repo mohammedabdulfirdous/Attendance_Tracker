@@ -1,0 +1,87 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ role_meta.title }} | {{ college_settings.college_name|default:"Attendance Tracker" }}</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{% static 'css/style.css' %}">
+</head>
+<body class="auth-body">
+    <div class="login-card">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:18px;">
+            <a href="{% url 'accounts:login' %}" class="btn btn-outline btn-sm">&larr; All Portals</a>
+            <span class="badge badge-primary">{{ role_meta.badge }} Portal</span>
+        </div>
+
+        <h1 class="editorial-title" style="font-size: 26px; margin-bottom: 6px;">{{ role_meta.title }}</h1>
+        <p style="font-size: 13.5px; color: var(--text-muted); margin-bottom: 22px;">{{ role_meta.subtitle }}</p>
+
+        {% if messages %}
+            <div class="alerts-stack">
+                {% for message in messages %}
+                    <div class="alert alert-{{ message.tags|default:'info' }}">
+                        <span>{{ message }}</span>
+                        <button type="button" class="alert-close" aria-label="Dismiss">&times;</button>
+                    </div>
+                {% endfor %}
+            </div>
+        {% endif %}
+
+        {% if form.non_field_errors %}
+            <div class="alert alert-danger" style="margin-bottom: 16px;">
+                <div>
+                    {% for error in form.non_field_errors %}
+                        <div>{{ error }}</div>
+                    {% endfor %}
+                </div>
+            </div>
+        {% endif %}
+
+        <form method="post" novalidate>
+            {% csrf_token %}
+            {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
+
+            <div class="form-group">
+                <label class="form-label" for="id_role">Select Portal Role</label>
+                <select name="role" id="id_role" class="form-select" data-sync-url="true">
+                    <option value="STUDENT" {% if selected_role == 'STUDENT' %}selected{% endif %}>Student Login</option>
+                    <option value="STAFF" {% if selected_role == 'STAFF' %}selected{% endif %}>Staff Login</option>
+                    <option value="ADMIN" {% if selected_role == 'ADMIN' %}selected{% endif %}>Admin Login</option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label" for="{{ form.identifier.id_for_label }}">Username or Registered Email</label>
+                {{ form.identifier }}
+                {% for error in form.identifier.errors %}<span class="field-error">{{ error }}</span>{% endfor %}
+            </div>
+
+            <div class="form-group">
+                <label class="form-label" for="id_password">Password</label>
+                <div class="password-wrap">
+                    {{ form.password }}
+                    <button type="button" class="password-toggle-btn" data-toggle-password="id_password" aria-label="Show password">Show</button>
+                </div>
+                {% for error in form.password.errors %}<span class="field-error">{{ error }}</span>{% endfor %}
+            </div>
+
+            <button type="submit" class="btn btn-primary" style="width:100%; padding:11px; margin-top:6px;">
+                Sign In to {{ role_meta.badge }} Portal
+            </button>
+        </form>
+
+        <div style="margin-top: 22px; padding-top: 16px; border-top: 1px solid var(--border-soft); text-align: center; font-size: 12.5px; color: var(--text-muted);">
+            Switch portal:
+            <a href="{% url 'accounts:role_login' 'student' %}">Student</a> &middot;
+            <a href="{% url 'accounts:role_login' 'staff' %}">Staff</a> &middot;
+            <a href="{% url 'accounts:role_login' 'admin' %}">Admin</a>
+        </div>
+    </div>
+
+    <script src="{% static 'js/main.js' %}"></script>
+</body>
+</html>

@@ -1,0 +1,98 @@
+{% extends "base.html" %}
+{% block title %}{% if mode == 'edit' %}Edit Student{% else %}Add Student{% endif %}{% endblock %}
+{% block page_title %}{% if mode == 'edit' %}Edit Student: {{ student.student_id }}{% else %}Add New Student{% endif %}{% endblock %}
+{% block page_subtitle %}Configure student credentials, academic class placement, and subject enrollments{% endblock %}
+
+{% block content %}
+<div class="card">
+    <div class="card-header">
+        <h2 class="card-title">Student Account &amp; Academic Details</h2>
+        <a href="{% url 'academics:student_list' %}" class="btn btn-outline btn-sm">&larr; Back to Students</a>
+    </div>
+    <div class="card-body">
+        {% if form.errors %}
+            <div class="alert alert-danger" style="margin-bottom:18px;">
+                Please correct the errors highlighted below.
+            </div>
+        {% endif %}
+
+        <form method="post">
+            {% csrf_token %}
+            <div class="form-grid-2">
+                <div class="form-group">
+                    <label class="form-label">Student ID (Unique)</label>
+                    {{ form.student_id }}
+                    {% for e in form.student_id.errors %}<span class="field-error">{{ e }}</span>{% endfor %}
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Full Name</label>
+                    {{ form.full_name }}
+                    {% for e in form.full_name.errors %}<span class="field-error">{{ e }}</span>{% endfor %}
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Login Username</label>
+                    {{ form.username }}
+                    {% for e in form.username.errors %}<span class="field-error">{{ e }}</span>{% endfor %}
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Registered Email</label>
+                    {{ form.registered_email }}
+                    {% for e in form.registered_email.errors %}<span class="field-error">{{ e }}</span>{% endfor %}
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Password</label>
+                    {{ form.password }}
+                    <span class="help-text">{{ form.password.help_text }}</span>
+                    {% for e in form.password.errors %}<span class="field-error">{{ e }}</span>{% endfor %}
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Academic Class (Recommended)</label>
+                    {{ form.academic_class }}
+                    <span class="help-text">Selecting an Academic Class automatically keeps department, year, section, semester, and academic year synchronized.</span>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Department</label>
+                    {{ form.department }}
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Year of Study</label>
+                    {{ form.year_of_study }}
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Section</label>
+                    {{ form.section }}
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Semester</label>
+                    {{ form.semester }}
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Academic Year</label>
+                    {{ form.academic_year }}
+                </div>
+                <div class="form-group" style="justify-content:center;">
+                    <label class="form-check-row">{{ form.is_active }}<span>Account Active (Can Sign In)</span></label>
+                </div>
+            </div>
+
+            <div style="margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--border-soft);">
+                <label class="form-label" style="display:block; margin-bottom:10px;">Register in Applicable Subjects</label>
+                <div style="display:grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap:8px;">
+                    {% for subj in all_subjects %}
+                        <label style="display:flex; align-items:center; gap:8px; padding:8px 10px; border:1px solid var(--border-soft); border-radius:9px; background:var(--bg-subtle); cursor:pointer;">
+                            <input type="checkbox" name="enroll_subjects" value="{{ subj.id }}" class="form-checkbox"
+                                   {% if subj.id in enrolled_subject_ids %}checked{% endif %}>
+                            <span><strong>{{ subj.subject_code }}</strong> &mdash; {{ subj.subject_name }} <span class="help-text">(Sem {{ subj.semester }})</span></span>
+                        </label>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <div style="display:flex; gap:10px; justify-content:flex-end; margin-top:22px;">
+                <a href="{% url 'academics:student_list' %}" class="btn btn-outline">Cancel</a>
+                <button type="submit" class="btn btn-primary">{% if mode == 'edit' %}Update Student{% else %}Create Student{% endif %}</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

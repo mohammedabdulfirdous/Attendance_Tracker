@@ -1,0 +1,167 @@
+{% extends "base.html" %}
+{% block title %}Attendance Management{% endblock %}
+{% block page_title %}Classroom Attendance Logging{% endblock %}
+{% block page_subtitle %}Mark student attendance with duplicate prevention and complete audit tracking{% endblock %}
+
+{% block content %}
+<!-- Class & Subject Selector -->
+<form method="get" class="filter-bar">
+    <div class="form-group" style="flex: 2 1 320px;">
+        <label class="form-label" for="pair_key">Select Authorized Class &amp; Subject</label>
+        <select name="pair_key" id="pair_key" class="form-select" onchange="this.form.submit()">
+            {% for opt in pair_choices %}
+                <option value="{{ opt.key }}" {% if opt.key == selected_key %}selected{% endif %}>{{ opt.label }}</option>
+            {% endfor %}
+        </select>
+    </div>
+    <div class="form-group">
+        <label class="form-label" for="session_date_get">Session Date</label>
+        <input type="date" id="session_date_get" name="session_date" value="{{ session_date_str }}" class="form-input">
+    </div>
+    <div class="form-group" style="max-width: 150px;">
+        <label class="form-label" for="session_number_get">Session #</label>
+        <input type="number" id="session_number_get" name="session_number" value="{{ session_number_str }}" min="1" max="12" class="form-input">
+    </div>
+    <button type="submit" class="btn btn-outline">Load Roster</button>
+</form>
+
+<!-- Record New Attendance Form -->
+{% if selected_class and selected_subject %}
+<form method="post" class="card">
+    {% csrf_token %}
+    <input type="hidden" name="pair_key" value="{{ selected_key }}">
+    <input type="hidden" name="session_date" value="{{ session_date_str }}">
+    <input type="hidden" name="session_number" value="{{ session_number_str }}">
+
+    <div class="card-header">
+        <div>
+            <h2 class="card-title">{{ selected_subject.subject_code }} &mdash; {{ selected_subject.subject_name }}</h2>
+            <div class="card-subtitle">{{ selected_class.label }} &middot; Date: {{ session_date_str }} &middot; Session #{{ session_number_str }}</div>
+        </div>
+        <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+            <span class="badge badge-success">Present: <strong id="livePresentCount" style="margin-left:4px;">0</strong></span>
+            <span class="badge badge-danger">Absent: <strong id="liveAbsentCount" style="margin-left:4px;">0</strong></span>
+            <button type="button" id="markAllPresentBtn" class="btn btn-success btn-sm">Mark All Present</button>
+            <button type="button" id="markAllAbsentBtn" class="btn btn-danger btn-sm">Mark All Absent</button>
+        </div>
+    </div>
+
+    <div class="card-body" style="padding-bottom: 8px;">
+        <div class="form-group" style="max-width: 480px;">
+            <label class="form-label" for="topic">Class Topic / Notes (Optional)</label>
+            <input type="text" id="topic" name="topic" class="form-input" placeholder="e.g., Unit 2 - Binary Search Trees">
+        </div>
+    </div>
+
+    <div class="table-responsive">
+        {% if students %}
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>Student</th>
+                        <th>Student ID</th>
+                        <th>Attendance Status</th>
+                        <th>Remarks (Optional)</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for student in students %}
+                        <tr>
+                            <td>
+                                <div style="display:flex; align-items:center; gap:12px;">
+                                    <span class="avatar-circle">{{ student.initials }}</span>
+                                    <div>
+                                        <div style="font-weight: 600;">{{ student.full_name }}</div>
+                                        <div class="help-text">Student</div>
+                                    </div>
+                                </div>
+                            </td>
+                            <td><strong>{{ student.student_id }}</strong></td>
+                            <td>
+                                <div class="attendance-toggle-group" role="radiogroup" aria-label="Attendance for {{ student.full_name }}">
+                                    <input type="radio" class="att-radio" name="status_{{ student.id }}" id="p_{{ student.id }}" value="PRESENT" checked>
+                                    <label for="p_{{ student.id }}" class="att-pill-btn present-pill">PRESENT</label>
+
+                                    <input type="radio" class="att-radio" name="status_{{ student.id }}" id="a_{{ student.id }}" value="ABSENT">
+                                    <label for="a_{{ student.id }}" class="att-pill-btn absent-pill">ABSENT</label>
+                                </div>
+                            </td>
+                            <td>
+                                <input type="text" name="remarks_{{ student.id }}" class="form-input" placeholder="Optional note" style="max-width: 240px;">
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+            <div class="card-body" style="display:flex; justify-content:flex-end; border-top: 1px solid var(--border-soft);">
+                <button type="submit" class="btn btn-primary" style="padding: 11px 24px;">Save Attendance Session</button>
+            </div>
+        {% else %}
+            <div class="empty-state">
+                <h3>No Students Found</h3>
+                <p>No active students are enrolled for this class and subject.</p>
+            </div>
+        {% endif %}
+    </div>
+</form>
+{% endif %}
+
+<!-- Previous Sessions History -->
+<section class="card">
+    <div class="card-header">
+        <div>
+            <h2 class="card-title">Previous Attendance Sessions</h2>
+            <div class="card-subtitle">Filter past sessions or edit records when corrections are required</div>
+        </div>
+        <form method="get" style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+            <input type="hidden" name="pair_key" value="{{ selected_key }}">
+            <input type="date" name="filter_date" value="{{ filter_date }}" class="form-input" style="width:auto;">
+            <select name="filter_subject" class="form-select" style="width:auto;">
+                <option value="">All Subjects</option>
+                {% for s in authorized_subjects %}
+                    <option value="{{ s.id }}" {% if filter_subject == s.id|stringformat:"s" %}selected{% endif %}>{{ s.subject_code }}</option>
+                {% endfor %}
+            </select>
+            <button type="submit" class="btn btn-outline btn-sm">Filter</button>
+        </form>
+    </div>
+    <div class="table-responsive">
+        {% if recent_sessions %}
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>Date</th>
+                        <th>Session #</th>
+                        <th>Class</th>
+                        <th>Subject</th>
+                        <th>Present / Total</th>
+                        <th>Recorded By</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for item in recent_sessions %}
+                        <tr>
+                            <td>{{ item.session.session_date|date:"d M Y" }}</td>
+                            <td>Session {{ item.session.session_number }}</td>
+                            <td>{{ item.session.academic_class.label }}</td>
+                            <td><strong>{{ item.session.subject.subject_code }}</strong></td>
+                            <td>
+                                {{ item.session.present_count }} / {{ item.session.total_marked }}
+                                {% if item.percentage is not None %}<span class="help-text">({{ item.percentage }}%)</span>{% endif %}
+                            </td>
+                            <td class="help-text">{{ item.session.created_by.display_name|default:"System" }}</td>
+                            <td><a href="{% url 'attendance:edit_session' item.session.id %}" class="btn btn-outline btn-sm">Correct Attendance</a></td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        {% else %}
+            <div class="empty-state">
+                <h3>No Previous Sessions Found</h3>
+                <p>Recorded attendance sessions will appear here automatically.</p>
+            </div>
+        {% endif %}
+    </div>
+</section>
+{% endblock %}

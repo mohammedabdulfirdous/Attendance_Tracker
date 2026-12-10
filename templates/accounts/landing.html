@@ -1,0 +1,83 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login Portal | {{ college_settings.college_name|default:"Attendance Tracker & Internal Marks" }}</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{% static 'css/style.css' %}">
+</head>
+<body class="auth-body">
+    <div class="landing-container">
+        <span class="landing-eyebrow">{{ college_settings.college_name|default:"Engineering College Portal" }}</span>
+        <h1 class="landing-title">Attendance Tracker &amp;<br>Internal Marks Management</h1>
+        <p class="landing-subtitle">
+            Unified academic portal for student attendance analytics, weekly visual tracking,
+            configurable subject assessments, and transparent internal marks publishing.
+        </p>
+
+        {% if messages %}
+            <div class="alerts-stack" style="text-align: left; max-width: 720px; margin: 0 auto 24px;">
+                {% for message in messages %}
+                    <div class="alert alert-{{ message.tags|default:'info' }}">
+                        <span>{{ message }}</span>
+                        <button type="button" class="alert-close" aria-label="Dismiss">&times;</button>
+                    </div>
+                {% endfor %}
+            </div>
+        {% endif %}
+
+        <div class="portal-cards-grid">
+            <!-- Admin Card -->
+            <div class="portal-card card-admin">
+                <div class="portal-icon-box" aria-hidden="true">
+                    <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                        <path d="M3 10L12 3l9 7"/><path d="M5 10v10h14V10"/><path d="M9 20v-6h6v6"/>
+                    </svg>
+                </div>
+                <h2 class="portal-card-title" style="color: #FFFFFF;">Admin Login</h2>
+                <p class="portal-card-desc">
+                    Manage departments, classes, students, staff assignments, assessment rules, and college-wide reports.
+                </p>
+                <a href="{% url 'accounts:role_login' 'admin' %}" class="portal-cta">Login as Admin</a>
+            </div>
+
+            <!-- Staff Card -->
+            <div class="portal-card card-staff">
+                <div class="portal-icon-box" aria-hidden="true">
+                    <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                        <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
+                        <circle cx="9" cy="7" r="4"/>
+                        <path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+                    </svg>
+                </div>
+                <h2 class="portal-card-title">Staff Login</h2>
+                <p class="portal-card-desc">
+                    Class Incharge attendance logging, low-attendance monitoring, and Subject Handler internal marks entry.
+                </p>
+                <a href="{% url 'accounts:role_login' 'staff' %}" class="portal-cta">Login as Staff</a>
+            </div>
+
+            <!-- Student Card -->
+            <div class="portal-card card-student">
+                <div class="portal-icon-box" aria-hidden="true">
+                    <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                        <path d="M22 10v6M2 10l10-5 10 5-10 5z"/>
+                        <path d="M6 12v5c3 3 9 3 12 0v-5"/>
+                    </svg>
+                </div>
+                <h2 class="portal-card-title">Student Login</h2>
+                <p class="portal-card-desc">
+                    Track your subject-wise attendance percentage, weekly attendance charts, and published internal marks.
+                </p>
+                <a href="{% url 'accounts:role_login' 'student' %}" class="portal-cta">Login as Student</a>
+            </div>
+        </div>
+    </div>
+
+    <script src="{% static 'js/main.js' %}"></script>
+</body>
+</html>

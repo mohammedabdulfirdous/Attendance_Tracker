@@ -1,0 +1,126 @@
+{% extends "base.html" %}
+{% block title %}Subject Handler Dashboard{% endblock %}
+{% block page_title %}Subject Handler Dashboard{% endblock %}
+{% block page_subtitle %}{{ selected_assignment.subject.subject_code }} &mdash; {{ selected_assignment.subject.subject_name }} ({{ selected_assignment.academic_class.label }}){% endblock %}
+
+{% block content %}
+{% if assignments|length > 1 %}
+    <div class="tabs-bar">
+        {% for assign in assignments %}
+            <a href="?assignment_id={{ assign.id }}" class="tab-pill {% if assign.id == selected_assignment.id %}active{% endif %}">
+                {{ assign.subject.subject_code }} ({{ assign.academic_class.department.department_code }} Y{{ assign.academic_class.year_of_study }} {{ assign.academic_class.section }})
+            </a>
+        {% endfor %}
+    </div>
+{% endif %}
+
+<section class="kpi-grid">
+    <div class="kpi-card">
+        <div class="kpi-top"><span class="kpi-label">Subject Code</span><span class="kpi-icon primary">SC</span></div>
+        <div class="kpi-value" style="font-size: 22px;">{{ selected_assignment.subject.subject_code }}</div>
+        <div class="kpi-foot">{{ selected_assignment.subject.subject_name }}</div>
+    </div>
+    <div class="kpi-card">
+        <div class="kpi-top"><span class="kpi-label">Assigned Class</span><span class="kpi-icon sage">CL</span></div>
+        <div class="kpi-value" style="font-size: 20px;">Y{{ selected_assignment.academic_class.year_of_study }} Sec {{ selected_assignment.academic_class.section }}</div>
+        <div class="kpi-foot">{{ selected_assignment.academic_class.department.department_code }} &middot; Semester {{ selected_assignment.academic_class.semester }}</div>
+    </div>
+    <div class="kpi-card">
+        <div class="kpi-top"><span class="kpi-label">Enrolled Students</span><span class="kpi-icon primary">ST</span></div>
+        <div class="kpi-value">{{ enrolled_students|length }}</div>
+        <div class="kpi-foot">Active enrollments</div>
+    </div>
+    <div class="kpi-card">
+        <div class="kpi-top"><span class="kpi-label">Max Internal Marks</span><span class="kpi-icon amber">IM</span></div>
+        <div class="kpi-value">{{ selected_assignment.subject.maximum_internal_marks }}</div>
+        <div class="kpi-foot">{{ selected_assignment.subject.get_calculation_method_display }}</div>
+    </div>
+</section>
+
+<div class="grid-2">
+    <div class="card">
+        <div class="card-header">
+            <div>
+                <h2 class="card-title">Configured Assessments</h2>
+                <div class="card-subtitle">Assessment pattern &amp; publication status</div>
+            </div>
+            <div style="display:flex; gap:8px;">
+                <a href="{% url 'assessments:marks_entry' %}?subject_id={{ selected_assignment.subject.id }}&class_id={{ selected_assignment.academic_class.id }}" class="btn btn-primary btn-sm">Enter Marks</a>
+                <a href="{% url 'assessments:preview_publish' selected_assignment.subject.id selected_assignment.academic_class.id %}" class="btn btn-success btn-sm">Preview &amp; Publish</a>
+            </div>
+        </div>
+        <div class="table-responsive">
+            {% if assessments %}
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Assessment</th>
+                            <th>Max Marks</th>
+                            <th>Weightage</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for a in assessments %}
+                            <tr>
+                                <td><strong>{{ a.assessment_name }}</strong><div class="help-text">{{ a.get_assessment_type_display }}</div></td>
+                                <td>{{ a.maximum_marks }}</td>
+                                <td>{{ a.weightage_percentage }}%</td>
+                                <td>
+                                    {% if a.publication_status == 'PUBLISHED' %}
+                                        <span class="badge badge-success">Published</span>
+                                    {% else %}
+                                        <span class="badge badge-warning">Draft</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            {% else %}
+                <div class="empty-state">
+                    <h3>No Assessments Configured</h3>
+                    <p>Contact the administrator to configure assessments for {{ selected_assignment.subject.subject_code }}.</p>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-header">
+            <div>
+                <h2 class="card-title">Enrolled Student Roster</h2>
+                <div class="card-subtitle">{{ enrolled_students|length }} active student(s)</div>
+            </div>
+            <a href="{% url 'attendance:manage' %}?class_id={{ selected_assignment.academic_class.id }}&subject_id={{ selected_assignment.subject.id }}" class="btn btn-secondary btn-sm">Log Attendance</a>
+        </div>
+        <div class="table-responsive">
+            {% if enrolled_students %}
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Student ID</th>
+                            <th>Student Name</th>
+                            <th>Email</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for student in enrolled_students %}
+                            <tr>
+                                <td><strong>{{ student.student_id }}</strong></td>
+                                <td>{{ student.full_name }}</td>
+                                <td class="help-text">{{ student.registered_email }}</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            {% else %}
+                <div class="empty-state">
+                    <h3>No Students Enrolled Yet</h3>
+                    <p>Students will appear once enrolled in {{ selected_assignment.subject.subject_code }}.</p>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

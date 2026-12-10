@@ -1,0 +1,4 @@
+Django>=5.1,<7.0
+mysql-connector-python>=9.0.0
+python-dotenv>=1.0.1
+tzdata>=2024.1

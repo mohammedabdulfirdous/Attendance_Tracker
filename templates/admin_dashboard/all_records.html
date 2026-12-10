@@ -1,0 +1,196 @@
+{% extends "base.html" %}
+{% block title %}All Records{% endblock %}
+{% block page_title %}All Records (Centralized Inspection){% endblock %}
+{% block page_subtitle %}Inspect attendance, internal marks, students, assignments, and staff activity across the college{% endblock %}
+
+{% block content %}
+<div class="tabs-bar">
+    <a href="?tab=attendance" class="tab-pill {% if tab == 'attendance' %}active{% endif %}">Attendance Records</a>
+    <a href="?tab=marks" class="tab-pill {% if tab == 'marks' %}active{% endif %}">Internal Marks</a>
+    <a href="?tab=students" class="tab-pill {% if tab == 'students' %}active{% endif %}">Students</a>
+    <a href="?tab=assignments" class="tab-pill {% if tab == 'assignments' %}active{% endif %}">Staff Assignments</a>
+    <a href="?tab=staff_activity" class="tab-pill {% if tab == 'staff_activity' %}active{% endif %}">Staff Activity History</a>
+</div>
+
+<form method="get" class="filter-bar">
+    <input type="hidden" name="tab" value="{{ tab }}">
+    <div class="form-group">
+        <label class="form-label">Department</label>
+        <select name="department" class="form-select">
+            <option value="">All</option>
+            {% for d in departments %}
+                <option value="{{ d.id }}" {% if filters.department == d.id|stringformat:"s" %}selected{% endif %}>{{ d.department_code }}</option>
+            {% endfor %}
+        </select>
+    </div>
+    <div class="form-group">
+        <label class="form-label">Class</label>
+        <select name="academic_class" class="form-select">
+            <option value="">All</option>
+            {% for c in classes %}
+                <option value="{{ c.id }}" {% if filters.academic_class == c.id|stringformat:"s" %}selected{% endif %}>{{ c.label }}</option>
+            {% endfor %}
+        </select>
+    </div>
+    <div class="form-group">
+        <label class="form-label">Subject</label>
+        <select name="subject" class="form-select">
+            <option value="">All</option>
+            {% for s in subjects %}
+                <option value="{{ s.id }}" {% if filters.subject == s.id|stringformat:"s" %}selected{% endif %}>{{ s.subject_code }}</option>
+            {% endfor %}
+        </select>
+    </div>
+    <div class="form-group">
+        <label class="form-label">Staff Member</label>
+        <select name="staff" class="form-select">
+            <option value="">All</option>
+            {% for st in staff_list %}
+                <option value="{{ st.id }}" {% if filters.staff == st.id|stringformat:"s" %}selected{% endif %}>{{ st.full_name }}</option>
+            {% endfor %}
+        </select>
+    </div>
+    <div class="form-group">
+        <label class="form-label">Student Search</label>
+        <input type="text" name="student" value="{{ filters.student }}" class="form-input" placeholder="ID or Name">
+    </div>
+    {% if tab == 'marks' %}
+    <div class="form-group">
+        <label class="form-label">Publication</label>
+        <select name="pub_status" class="form-select">
+            <option value="">All</option>
+            <option value="PUBLISHED" {% if filters.pub_status == 'PUBLISHED' %}selected{% endif %}>Published</option>
+            <option value="DRAFT" {% if filters.pub_status == 'DRAFT' %}selected{% endif %}>Draft (Unpublished)</option>
+        </select>
+    </div>
+    {% endif %}
+    <button type="submit" class="btn btn-primary">Filter</button>
+    <a href="?tab={{ tab }}" class="btn btn-outline">Reset</a>
+</form>
+
+<div class="card">
+    <div class="table-responsive">
+        {% if tab == 'attendance' %}
+            <table class="data-table">
+                <thead>
+                    <tr><th>Date / Session</th><th>Student</th><th>Class</th><th>Subject</th><th>Status</th><th>Marked / Modified By</th></tr>
+                </thead>
+                <tbody>
+                    {% for r in records %}
+                        <tr>
+                            <td>{{ r.attendance_session.session_date|date:"d M Y" }} (S{{ r.attendance_session.session_number }})</td>
+                            <td><strong>{{ r.student.student_id }}</strong> &mdash; {{ r.student.full_name }}</td>
+                            <td>{{ r.attendance_session.academic_class.label }}</td>
+                            <td><strong>{{ r.attendance_session.subject.subject_code }}</strong></td>
+                            <td>{% if r.attendance_status == 'PRESENT' %}<span class="badge badge-success">Present</span>{% else %}<span class="badge badge-danger">Absent</span>{% endif %}</td>
+                            <td class="help-text">{{ r.marked_by.display_name|default:"System" }}<br>{{ r.updated_at|date:"d M Y H:i" }}</td>
+                        </tr>
+                    {% empty %}
+                        <tr><td colspan="6" class="empty-state">No attendance records match the selected filters.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+
+        {% elif tab == 'marks' %}
+            <table class="data-table">
+                <thead>
+                    <tr><th>Student</th><th>Subject</th><th>Assessment</th><th>Marks</th><th>Publication</th><th>Entered / Modified By</th><th>Audit</th></tr>
+                </thead>
+                <tbody>
+                    {% for m in records %}
+                        <tr>
+                            <td><strong>{{ m.student.student_id }}</strong> &mdash; {{ m.student.full_name }}</td>
+                            <td><strong>{{ m.subject.subject_code }}</strong></td>
+                            <td>{{ m.assessment.assessment_name }}</td>
+                            <td><strong>{{ m.marks_obtained }}</strong> / {{ m.assessment.maximum_marks }}</td>
+                            <td>{% if m.publication_status == 'PUBLISHED' %}<span class="badge badge-success">Published</span>{% else %}<span class="badge badge-warning">Draft</span>{% endif %}</td>
+                            <td class="help-text">{{ m.entered_by.display_name|default:"System" }}<br>{{ m.updated_at|date:"d M Y H:i" }}</td>
+                            <td><a href="{% url 'assessments:mark_history' m.id %}" class="btn btn-outline btn-sm">History</a></td>
+                        </tr>
+                    {% empty %}
+                        <tr><td colspan="7" class="empty-state">No internal mark records match the selected filters.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+
+        {% elif tab == 'assignments' %}
+            <div class="card-body">
+                <h3 class="card-title" style="margin-bottom:10px;">Class Incharge Assignments</h3>
+            </div>
+            <table class="data-table">
+                <thead><tr><th>Class</th><th>Staff</th><th>AY</th><th>Assigned By</th><th>Status</th></tr></thead>
+                <tbody>
+                    {% for ci in class_incharge_records %}
+                        <tr>
+                            <td>{{ ci.academic_class.label }}</td>
+                            <td><strong>{{ ci.staff.full_name }}</strong></td>
+                            <td>{{ ci.academic_year }}</td>
+                            <td class="help-text">{{ ci.assigned_by.username|default:"system" }} ({{ ci.assigned_at|date:"d M Y" }})</td>
+                            <td>{% if ci.is_active %}<span class="badge badge-success">Active</span>{% else %}<span class="badge badge-neutral">Inactive</span>{% endif %}</td>
+                        </tr>
+                    {% empty %}
+                        <tr><td colspan="5" class="empty-state">No class incharge assignments found.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+
+            <div class="card-body" style="border-top:1px solid var(--border-soft);">
+                <h3 class="card-title" style="margin-bottom:10px;">Subject Handler Assignments</h3>
+            </div>
+            <table class="data-table">
+                <thead><tr><th>Subject</th><th>Class</th><th>Staff</th><th>Assigned By</th><th>Status</th></tr></thead>
+                <tbody>
+                    {% for sh in subject_handler_records %}
+                        <tr>
+                            <td><strong>{{ sh.subject.subject_code }}</strong> &mdash; {{ sh.subject.subject_name }}</td>
+                            <td>{{ sh.academic_class.label }}</td>
+                            <td><strong>{{ sh.staff.full_name }}</strong></td>
+                            <td class="help-text">{{ sh.assigned_by.username|default:"system" }} ({{ sh.assigned_at|date:"d M Y" }})</td>
+                            <td>{% if sh.is_active %}<span class="badge badge-success">Active</span>{% else %}<span class="badge badge-neutral">Inactive</span>{% endif %}</td>
+                        </tr>
+                    {% empty %}
+                        <tr><td colspan="5" class="empty-state">No subject handler assignments found.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+
+        {% elif tab == 'students' %}
+            <table class="data-table">
+                <thead><tr><th>Student ID</th><th>Name</th><th>Department</th><th>Class</th><th>Email</th><th>Status</th></tr></thead>
+                <tbody>
+                    {% for s in records %}
+                        <tr>
+                            <td><strong>{{ s.student_id }}</strong></td>
+                            <td><a href="{% url 'academics:student_detail' s.id %}">{{ s.full_name }}</a></td>
+                            <td>{{ s.department.department_code }}</td>
+                            <td>{{ s.academic_class.label|default:"—" }}</td>
+                            <td class="help-text">{{ s.registered_email }}</td>
+                            <td>{% if s.user.is_active %}<span class="badge badge-success">Active</span>{% else %}<span class="badge badge-danger">Inactive</span>{% endif %}</td>
+                        </tr>
+                    {% empty %}
+                        <tr><td colspan="6" class="empty-state">No students match the filters.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+
+        {% else %}
+            <table class="data-table">
+                <thead><tr><th>Timestamp</th><th>User</th><th>Action</th><th>Model</th><th>Description</th></tr></thead>
+                <tbody>
+                    {% for log in records %}
+                        <tr>
+                            <td class="help-text">{{ log.timestamp|date:"d M Y H:i:s" }}</td>
+                            <td><strong>{{ log.user.username|default:"system" }}</strong></td>
+                            <td><span class="badge badge-primary">{{ log.action }}</span></td>
+                            <td>{{ log.affected_model }}</td>
+                            <td>{{ log.description }}</td>
+                        </tr>
+                    {% empty %}
+                        <tr><td colspan="5" class="empty-state">No activity logs found.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
